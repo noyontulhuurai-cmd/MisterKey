@@ -3,102 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ноён Түлхүүр · Mr. Key — Үл хөдлөх хөрөнгийн бүх зар</title>
+<title>Mr. Key — Ноён Түлхүүр · Улаанбаатарын үл хөдлөх хөрөнгө</title>
 <meta name="description" content="Улаанбаатарын орон сууц, хаус, газар, оффисын бүх зар нэг дор. Ноён Түлхүүр — З. Амгалан, 9999-1067.">
-<meta property="og:title" content="Ноён Түлхүүр · Mr. Key">
+<meta property="og:title" content="Mr. Key — Ноён Түлхүүр">
 <meta property="og:description" content="Үл хөдлөх хөрөнгийн бүх зар нэг дор. Залгах: 9999-1067">
-<meta name="theme-color" content="#0b0b0c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0c'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23C8A951' stroke-width='6'/%3E%3Cpath d='M32 32l18 18m-7-7 5-5' stroke='%23C8A951' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e13'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23C8A951' stroke-width='6'/%3E%3Cpath d='M32 32l18 18m-7-7 5-5' stroke='%23C8A951' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.gryphtech.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=__V__">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="key" viewBox="0 0 64 64"><circle cx="22" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="6"/><path d="M31 31l22 22m-9-9 6-6m-1 11 5-5" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+  <symbol id="key" viewBox="0 0 64 64"><circle cx="22" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="5"/><path d="M31 31l22 22m-9-9 6-6m-1 11 5-5" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
   <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="fb" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8z" fill="currentColor"/></symbol>
-  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 
-<header class="top">
+<header class="top" id="top">
   <div class="hd">
-    <a class="logo" href="#"><svg><use href="#key"/></svg><span>Ноён Түлхүүр<small>Mr. Key · З. Амгалан</small></span></a>
-    <nav class="nav"><a href="#listings">Зарууд</a><a href="#prices">м² үнэ</a><a href="#tools">Тооцоолуур</a><a href="#about">Миний тухай</a></nav>
-    <a class="btn gold" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>9999-1067</a>
+    <a class="logo" href="#" aria-label="Mr. Key нүүр">MR. KEY<span>.</span></a>
+    <nav class="nav"><a href="#listings">Зарууд</a><a href="#prices">Зах зээл</a><a href="#tools">Тооцоолуур</a><a href="#about">Холбоо барих</a></nav>
+    <a class="btn gold pill sm" href="tel:99991067"><svg class="i"><use href="#phone"/></svg><span>9999-1067</span></a>
   </div>
 </header>
 
 <section class="hero">
   <svg class="city" id="city" aria-hidden="true"></svg>
   <div class="hwrap">
-    <p class="mark">Ноён Түлхүүр<span>.</span></p>
+    <p class="mark">MR. KEY<span>.</span></p>
+    <p class="sub">Ноён Түлхүүр</p>
     <p class="tag">Түлхүүр бүр — шинэ эхлэл</p>
-    <h1><span class="g" id="hCount">Бүх</span> зар. Нэг хаалга.</h1>
-    <p class="lead">Улаанбаатарын орон сууц, хаус, газар, оффисын зарыг нэг дороос хайж, үзлэгээ нэг дуудлагаар товлоорой.</p>
     <form class="search" id="sForm" role="search">
-      <input id="q" type="search" placeholder="Хотхон, дүүрэг, хороо, өрөө… жишээ: Зайсан 3 өрөө" aria-label="Зар хайх" autocomplete="off">
-      <button class="btn gold">Хайх</button>
+      <svg class="i s"><use href="#search"/></svg>
+      <input id="q" type="search" placeholder="Хотхон, дүүрэг, өрөө… жишээ: Зайсан 3 өрөө" aria-label="Зар хайх" autocomplete="off">
+      <button class="btn gold pill">Хайх</button>
     </form>
-    <div class="chips" id="quick"></div>
-    <div class="hcta">
-      <a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>+976 9999-1067</a>
-      <a class="btn ghost pill" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a>
-    </div>
+    <div class="quick" id="quick"></div>
     <p class="upd" id="upd">Зар ачаалж байна…</p>
   </div>
+  <a class="scroll" href="#listings" aria-label="Зарууд руу">↓</a>
 </section>
 
 <section class="band" id="listings">
   <div class="wrap">
     <div class="lhead">
-      <h2>Зарууд</h2>
-      <div class="seg" id="deal" role="tablist">
+      <div><p class="eyebrow">Зарууд</p><h2><span id="hCount">Бүх</span> сонголт</h2></div>
+      <div class="seg" id="deal">
         <button data-v="" aria-pressed="true">Бүгд</button><button data-v="0" aria-pressed="false">Худалдах</button><button data-v="1" aria-pressed="false">Түрээс</button>
       </div>
     </div>
-    <div class="filters">
-      <label>Төрөл<select id="fCat"><option value="">Бүгд</option></select></label>
-      <label>Дүүрэг<select id="fCity"><option value="">Бүгд</option></select></label>
-      <label>Өрөө<select id="fRooms"><option value="">Бүгд</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5+</option></select></label>
+
+    <div class="fbar">
+      <select id="fCat" aria-label="Төрөл"><option value="">Бүх төрөл</option></select>
+      <select id="fCity" aria-label="Дүүрэг"><option value="">Бүх дүүрэг</option></select>
+      <select id="fBudget" aria-label="Үнэ">
+        <option value="">Бүх үнэ</option><option value="0-250">250 сая хүртэл</option><option value="250-500">250–500 сая</option>
+        <option value="500-1000">500 сая – 1 тэрбум</option><option value="1000-">1 тэрбумаас дээш</option>
+        <option value="0-3">Түрээс: 3 сая хүртэл</option><option value="3-6">Түрээс: 3–6 сая</option><option value="6-">Түрээс: 6 саяас дээш</option>
+      </select>
+      <select id="fRooms" aria-label="Өрөө"><option value="">Өрөө</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5+</option></select>
+      <select id="fSort" aria-label="Эрэмбэ"><option value="new">Шинэ эхэндээ</option><option value="pa">Үнэ ↑</option><option value="pd">Үнэ ↓</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option><option value="hot">Хамгийн хямд</option></select>
+      <button class="btn ghost pill" type="button" id="moreF" aria-expanded="false"><svg class="i"><use href="#sliders"/></svg>Нэмэлт</button>
+    </div>
+    <div class="fmore" id="fMoreBox" hidden>
       <label>Үнэ, доод (сая ₮)<input id="fMin" type="number" inputmode="decimal" min="0" placeholder="0"></label>
       <label>Үнэ, дээд (сая ₮)<input id="fMax" type="number" inputmode="decimal" min="0" placeholder="∞"></label>
       <label>Талбай, доод (м²)<input id="fArea" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-      <label>Эрэмбэ<select id="fSort"><option value="new">Шинэ эхэндээ</option><option value="pa">Үнэ ↑</option><option value="pd">Үнэ ↓</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option><option value="hot">Хамгийн хямд (дунджаас)</option></select></label>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" id="fHot"> Дунджаас 15%+ хямд</label>
+        <label class="tg"><input type="checkbox" id="fPhoto"> Зурагтай</label>
+        <label class="tg"><input type="checkbox" id="fMine"> Ноён Түлхүүрийн зар</label>
+      </div>
     </div>
-    <div class="toggles">
-      <label class="tg"><input type="checkbox" id="fHot"> Дунджаас 15%+ хямд</label>
-      <label class="tg"><input type="checkbox" id="fPhoto"> Зурагтай</label>
-      <label class="tg"><input type="checkbox" id="fMine"> Ноён Түлхүүрийн зар</label>
-      <label class="tg"><input type="checkbox" id="fFav"> Хадгалсан <b id="favN">0</b></label>
-      <button class="link" id="reset" type="button">Цэвэрлэх</button>
+    <div class="fstat">
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="fr">
+        <label class="tg fav"><input type="checkbox" id="fFav"> Хадгалсан <b id="favN">0</b></label>
+        <button class="link" id="reset" type="button">Цэвэрлэх</button>
+      </div>
     </div>
-    <p class="count" id="count" aria-live="polite"></p>
     <div class="grid" id="grid"></div>
-    <div class="more"><button class="btn ghost" id="more" hidden>Цааш үзэх</button></div>
+    <div class="more"><button class="btn ghost pill" id="more" hidden>Цааш үзэх</button></div>
   </div>
 </section>
 
 <section class="band alt" id="prices">
   <div class="wrap">
-    <h2>Дүүрэг тус бүрийн орон сууцны м²-ийн дундаж үнэ</h2>
-    <p class="mut">Худалдаалж буй орон сууцны заруудын медиан үнэ. Дүүрэг дээр дарвал тухайн дүүргийн зарууд гарна.</p>
+    <p class="eyebrow">Зах зээл</p>
+    <h2>Дүүргийн м²-ийн дундаж үнэ</h2>
+    <p class="mut">Худалдаалж буй орон сууцны заруудын медиан. Дүүрэг дээр дарж заруудыг нь харна.</p>
     <div class="bars" id="bars"></div>
   </div>
 </section>
 
 <section class="band" id="tools">
   <div class="wrap">
-    <h2>Тооцоолуур</h2>
+    <p class="eyebrow">Тооцоолуур</p>
+    <h2>Төсөв ба зээл</h2>
     <div class="tools">
-      <div class="tool">
+      <div class="panel">
         <h3>Төсвөөрөө хэдэн м² авах вэ</h3>
         <label>Төсөв (сая ₮)<input id="bAmt" type="number" value="400" inputmode="numeric"></label>
         <label>Дүүрэг<select id="bCity"></select></label>
         <div class="res"><b id="bRes">—</b><span id="bSub"></span></div>
       </div>
-      <div class="tool">
+      <div class="panel">
         <h3>Зээлийн сарын төлбөр</h3>
         <div class="two">
           <label>Байрны үнэ (сая ₮)<input id="lP" type="number" value="400" inputmode="numeric"></label>
@@ -115,24 +129,18 @@
 
 <section class="band alt" id="about">
   <div class="wrap about">
-    <div class="ava"><svg><use href="#key"/></svg></div>
-    <div>
-      <h2>З. Амгалан — Ноён Түлхүүр</h2>
-      <p class="mut">REMAX Hub Zaisan, Зайсан Хилл комплекс, 4 давхар. 2021 оноос хойш төслийн болон хоёрдогч зах зээлд ажиллаж, багийг удирдан, олон агентыг сургаж байна.</p>
+    <div class="panel card-about">
+      <p class="mark sm">MR. KEY<span>.</span></p>
+      <h2>З. Амгалан</h2>
+      <p class="mut">REMAX Hub Zaisan · Зайсан Хилл комплекс, 4 давхар. Төсөв, хүсэлтээ хэлээрэй. Зах зээлийн үнэтэй харьцуулсан сонголт бэлдэж, үзлэгээс гэрээ хүртэл хамт явна.</p>
       <div class="stats">
         <div><b>2025</b>Оны шилдэг агент</div>
-        <div><b>#1</b>Сарын KPI, 2025</div>
-        <div><b>5 жил</b>Үл хөдлөхийн туршлага</div>
-      </div>
-      <div class="steps">
-        <div><i>1</i>Төсөв, хүсэлтээ хэлнэ</div>
-        <div><i>2</i>Зах зээлийн үнэтэй харьцуулсан сонголт</div>
-        <div><i>3</i>Хамтдаа үзлэг хийнэ</div>
-        <div><i>4</i>Үнэ тохиролцож, гэрээ байгуулна</div>
+        <div><b>#1</b>Сарын KPI</div>
+        <div><b>5 жил</b>Туршлага</div>
       </div>
       <div class="cta">
-        <a class="btn gold" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Залгах 9999-1067</a>
-        <a class="btn ghost" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook-ээр бичих</a>
+        <a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>+976 9999-1067</a>
+        <a class="btn ghost pill" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a>
       </div>
     </div>
   </div>
@@ -140,19 +148,18 @@
 
 <footer class="foot">
   <div class="wrap">
-    <div><b>Ноён Түлхүүр · Mr. Key</b><br>З. Амгалан, REMAX Hub Zaisan</div>
-    <div><b>Холбоо барих</b><br><a href="tel:99991067">9999-1067</a> · <a href="https://facebook.com/amga.zorig" target="_blank" rel="noopener">facebook.com/amga.zorig</a></div>
-    <div class="note" id="fUpd"></div>
+    <span>© 2026 Mr. Key · Ноён Түлхүүр · Улаанбаатар</span>
+    <span class="note" id="fUpd"></span>
   </div>
 </footer>
 
 <nav class="bbar" aria-label="Доод цэс">
-  <a href="#">Нүүр</a><a href="#listings">Зар</a><a href="#prices">м² үнэ</a><a href="#tools">Тооцоо</a><a class="call" href="tel:99991067">Залгах</a>
+  <a href="#">Нүүр</a><a href="#listings">Зар</a><a href="#prices">Зах зээл</a><a href="#tools">Тооцоо</a><a class="call" href="tel:99991067">Залгах</a>
 </nav>
 
 <dialog id="dlg" aria-label="Зарын дэлгэрэнгүй">
   <div class="dwrap">
-    <button class="x" id="dClose" aria-label="Хаах">×</button>
+    <button class="x" id="dClose" aria-label="Хаах">✕</button>
     <div class="gal" id="gal"></div>
     <div class="gnav"><button id="gPrev" aria-label="Өмнөх зураг">‹</button><span id="gIdx"></span><button id="gNext" aria-label="Дараах зураг">›</button></div>
     <div class="dbody" id="dBody"></div>

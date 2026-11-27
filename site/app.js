@@ -76,13 +76,12 @@ function setup() {
   const cityCount = {}; for (const o of ALL) if (o.city) cityCount[o.city] = (cityCount[o.city] || 0) + 1;
   const cities = Object.entries(cityCount).sort((a, b) => b[1] - a[1]);
   $('#fCity').insertAdjacentHTML('beforeend', cities.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${nf.format(n)})</option>`).join(''));
-  const Q = [['Худалдах', { deal: '0' }], ['Түрээс', { deal: '1' }], ['250 сая хүртэл', { deal: '0', max: 250 }], ['250–500 сая', { deal: '0', min: 250, max: 500 }],
-    ['500 сая – 1 тэрбум', { deal: '0', min: 500, max: 1000 }], ['1 тэрбум+', { deal: '0', min: 1000 }], ['Дунджаас хямд', { hot: true }], ['Хаус', { cat: 'house' }], ['Газар', { cat: 'land' }], ['Оффис, үйлчилгээ', { cat: 'com' }]];
+  const Q = [['Худалдах', { deal: '0' }], ['Түрээс', { deal: '1' }], ['Орон сууц', { cat: 'apt' }], ['Хаус', { cat: 'house' }], ['Газар', { cat: 'land' }], ['Оффис, үйлчилгээ', { cat: 'com' }], ['Дунджаас хямд', { hot: true }]];
   $('#quick').innerHTML = Q.map((q, i) => `<button class="chip" type="button" data-i="${i}">${q[0]}</button>`).join('');
   $('#quick').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return; const q = Q[b.dataset.i][1];
-    resetFilters(false); if (q.deal) setDeal(q.deal); if (q.min) $('#fMin').value = q.min; if (q.max) $('#fMax').value = q.max;
-    if (q.hot) $('#fHot').checked = true; if (q.cat) $('#fCat').value = q.cat;
+    const keepQ = $('#q').value; resetFilters(false); $('#q').value = keepQ;
+    if (q.deal) setDeal(q.deal); if (q.cat) $('#fCat').value = q.cat; if (q.hot) { $('#fHot').checked = true; showMore(true); }
     apply(); $('#listings').scrollIntoView();
   });
   $('#favN').textContent = favs.size;
@@ -95,7 +94,8 @@ function apply() {
   const roomTok = q.match(/(\d)\s*өрөө/); const rq = roomTok ? +roomTok[1] : null;
   const words = toks.filter(t => !/^\d$/.test(t) || !rq).filter(t => t !== 'өрөө');
   const cat = $('#fCat').value, city = $('#fCity').value, rooms = $('#fRooms').value;
-  const mn = parseFloat($('#fMin').value) * 1e6 || 0, mx = parseFloat($('#fMax').value) * 1e6 || Infinity, ar = parseFloat($('#fArea').value) || 0;
+  const [bA, bB] = ($('#fBudget').value || '-').split('-');
+  const mn = (parseFloat($('#fMin').value) || parseFloat(bA) || 0) * 1e6, mx = (parseFloat($('#fMax').value) || parseFloat(bB)) * 1e6 || Infinity, ar = parseFloat($('#fArea').value) || 0;
   const hot = $('#fHot').checked, photo = $('#fPhoto').checked, mine = $('#fMine').checked, fav = $('#fFav').checked;
   VIEW = ALL.filter(o => (deal === '' || o.rent === +deal) && (!cat || o.cat === cat) && (!city || o.city === city)
     && (!rooms || (rooms === '5' ? o.rooms >= 5 : o.rooms === +rooms)) && (!rq || o.rooms === rq)
@@ -112,7 +112,7 @@ function apply() {
 
 function card(o) {
   const per = o.rent ? `<small> / ${esc(o.per || 'сар')}</small>` : '';
-  const meta = [o.area ? `${o.area} м²` : '', o.rooms ? `${o.rooms} өрөө` : '', o.floor ? `${o.floor}${o.floors ? '/' + o.floors : ''} давхар` : '', o.ppm ? `м²: ${(o.ppm / 1e6).toFixed(2)} сая` : ''].filter(Boolean);
+  const meta = [o.area ? `${o.area} м²` : '', o.rooms ? `${o.rooms} өрөө` : '', o.floor ? `${o.floor}${o.floors ? '/' + o.floors : ''} давхар` : '', o.ppm ? `${(o.ppm / 1e6).toFixed(2)} сая/м²` : ''].filter(Boolean);
   return `<article class="card${o.mine ? ' mine' : ''}" data-id="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(o.title || o.tname)}">
   <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">` : '<div class="none"><svg><use href="#key"/></svg></div>'}
     <div class="badges">${o.mine ? '<span class="bd mine">Ноён Түлхүүр</span>' : ''}${o.hot ? `<span class="bd hot">−${o.off}% дунджаас</span>` : ''}${o.rent ? '<span class="bd rent">Түрээс</span>' : ''}${o.days !== null && o.days <= 3 ? '<span class="bd">Шинэ</span>' : ''}</div>
@@ -120,9 +120,9 @@ function card(o) {
     ${o.imgs > 1 ? `<span class="pc">${o.imgs} зураг</span>` : ''}</div>
   <div class="cb"><div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${per}</div>
     <div class="tt">${esc(o.title || o.tname)}</div>
-    <div class="meta"><span>${esc(o.tname)}</span><span>${esc([o.city, o.zone].filter(Boolean).join(', '))}</span></div>
-    <div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>
-    <div class="meta">${o.complex ? `<span>${esc(o.complex)}</span>` : ''}${o.days !== null ? `<span>${o.days ? o.days + ' хоногийн өмнө' : 'Өнөөдөр'}</span>` : ''}</div>
+    <div class="meta"><span>${esc([o.complex, o.city, o.zone].filter(Boolean).join(' · '))}</span></div>
+    <div class="meta k">${meta.map(m => `<span>${m}</span>`).join('')}</div>
+    <div class="meta"><span>${esc(o.tname)}</span>${o.days !== null ? `<span>${o.days ? o.days + ' хоногийн өмнө' : 'Өнөөдөр'}</span>` : ''}</div>
   </div></article>`;
 }
 
@@ -187,13 +187,16 @@ grid.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classL
 $('#more').onclick = more;
 let tmr; $('#q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(apply, 220); });
 $('#sForm').addEventListener('submit', e => { e.preventDefault(); apply(); $('#listings').scrollIntoView(); });
-document.querySelectorAll('.filters select,.filters input,.toggles input').forEach(el => el.addEventListener('change', apply));
+document.querySelectorAll('.fbar select,.fmore input,#fFav').forEach(el => el.addEventListener('change', apply));
+$('#fBudget').addEventListener('change', () => { const o = $('#fBudget').selectedOptions[0]; if (o.value) setDeal(o.textContent.startsWith('Түрээс') ? '1' : '0'); $('#fMin').value = ''; $('#fMax').value = ''; apply(); });
+function showMore(open) { $('#fMoreBox').hidden = !open; $('#moreF').setAttribute('aria-expanded', open); }
+$('#moreF').onclick = () => showMore($('#fMoreBox').hidden);
 $('#deal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setDeal(b.dataset.v); apply(); });
-function resetFilters(run = true) { $('#q').value = ''; document.querySelectorAll('.filters select').forEach(s => s.value = s.id === 'fSort' ? 'new' : ''); document.querySelectorAll('.filters input').forEach(i => i.value = ''); document.querySelectorAll('.toggles input').forEach(i => i.checked = false); setDeal(''); if (run) apply(); }
+function resetFilters(run = true) { $('#q').value = ''; document.querySelectorAll('.fbar select').forEach(s => s.value = s.id === 'fSort' ? 'new' : ''); document.querySelectorAll('.fmore input[type=number]').forEach(i => i.value = ''); document.querySelectorAll('.fmore input[type=checkbox],#fFav').forEach(i => i.checked = false); setDeal(''); if (run) apply(); }
 $('#reset').onclick = () => resetFilters();
-const FKEYS = ['q', 'fCat', 'fCity', 'fRooms', 'fMin', 'fMax', 'fArea', 'fSort'];
+const FKEYS = ['q', 'fCat', 'fCity', 'fBudget', 'fRooms', 'fMin', 'fMax', 'fArea', 'fSort'];
 function saveFilters() { store.set('mk_f', { d: deal, ...Object.fromEntries(FKEYS.map(k => [k, $('#' + k).value])) }); }
-function restoreFilters() { const f = store.get('mk_f', null); if (!f) return; FKEYS.forEach(k => { if (f[k] != null) $('#' + k).value = f[k]; }); if ($('#fSort').value === '') $('#fSort').value = 'new'; setDeal(f.d || ''); }
+function restoreFilters() { const f = store.get('mk_f', null); if (!f) return; FKEYS.forEach(k => { if (f[k] != null) $('#' + k).value = f[k]; }); if ($('#fSort').value === '') $('#fSort').value = 'new'; setDeal(f.d || ''); if (f.fMin || f.fMax || f.fArea) showMore(true); }
 
 // Дүүргийн м² үнэ
 let cityMed = [];
@@ -245,9 +248,15 @@ function city() {
     for (let z = 0.6; z < h; z += 0.6) { const a = P(x, y + d, z), c = P(x + w, y + d, z), e = P(x + w, y, z); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}`; }
     for (let k = 0.5; k < w; k += 0.5) { const a = P(x + k, y + d, 0), c = P(x + k, y + d, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
     for (let k = 0.5; k < d; k += 0.5) { const a = P(x + w, y + k, 0), c = P(x + w, y + k, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
-    return `<g class="b" style="animation-delay:${(i * 18) % 1400}ms"><polygon points="${pts(left)}" fill="#0d0d0f"/><polygon points="${pts(right)}" fill="#0a0a0b"/><polygon points="${pts(top)}" fill="#111113"/><path d="${lines}" stroke="#C8A951" stroke-opacity=".35" stroke-width=".6" fill="none"/><polygon points="${pts(left)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(right)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(top)}" fill="none" stroke="#C8A951" stroke-width="1"/></g>`;
+    return `<g class="b" style="animation-delay:${(i * 18) % 1400}ms"><polygon points="${pts(left)}" fill="#0d1118"/><polygon points="${pts(right)}" fill="#0a0d13"/><polygon points="${pts(top)}" fill="#10151d"/><path d="${lines}" stroke="#C8A951" stroke-opacity=".35" stroke-width=".6" fill="none"/><polygon points="${pts(left)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(right)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(top)}" fill="none" stroke="#C8A951" stroke-width="1"/></g>`;
   }).join('');
-  svg.innerHTML = out;
+  // газрын тор ба муруй цамхаг
+  let grid = '';
+  for (let k = -16; k <= 30; k += 3) { const a = P(k, -4, 0), b = P(k, 30, 0), c = P(-16, k, 0), d = P(30, k, 0); grid += `M${a[0].toFixed(0)} ${a[1].toFixed(0)}L${b[0].toFixed(0)} ${b[1].toFixed(0)}M${c[0].toFixed(0)} ${c[1].toFixed(0)}L${d[0].toFixed(0)} ${d[1].toFixed(0)}`; }
+  const tower = (cx, cy, r, h) => { let p = ''; const seg = 14; for (let z = 0; z <= h; z += 0.45) { let d = ''; for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const q = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, z); d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } p += d; }
+    for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const a = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 0), b = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, h); p += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
+    return `<g class="b"><path d="${p}" stroke="#C8A951" stroke-opacity=".55" stroke-width=".7" fill="none"/></g>`; };
+  svg.innerHTML = `<path d="${grid}" stroke="#C8A951" stroke-opacity=".08" stroke-width="1" fill="none"/>` + out + tower(-9, 4, 1.8, 22) + tower(18, 1, 1.4, 16);
 }
 city();
 load();
