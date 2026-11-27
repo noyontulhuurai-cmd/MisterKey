@@ -265,3 +265,4 @@ dialog::backdrop{background:rgba(5,7,10,.78);backdrop-filter:blur(3px)}
 .marker-cluster div{background:#c8a951!important;color:#14110a;font-weight:800}
 .marker-cluster{background:rgba(200,169,81,.3)!important}
 .mk{width:14px;height:14px;border-radius:50%;background:#c8a951;border:2px solid #0b0e13;box-shadow:0 0 0 2px rgba(200,169,81,.4)}
+.cmpbar[hidden],.map[hidden],[hidden]{display:none!important}
