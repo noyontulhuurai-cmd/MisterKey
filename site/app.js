@@ -166,14 +166,14 @@ async function openListing(id) {
   $('#gal').scrollTo(0, 0);
 }
 function closeDlg() { if (dlg.open) dlg.close(); }
-dlg.addEventListener('close', () => { if (/^#\d+-\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname); });
+dlg.addEventListener('close', () => { if (/^#[A-Z0-9]{7}$/.test(location.hash)) history.replaceState(null, '', location.pathname); });
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 $('#dClose').onclick = closeDlg;
 const gStep = d => { const g = $('#gal'); g.scrollBy({ left: d * g.clientWidth, behavior: 'smooth' }); };
 $('#gPrev').onclick = () => gStep(-1); $('#gNext').onclick = () => gStep(1);
 $('#gal').addEventListener('scroll', () => { const g = $('#gal'), n = g.children.length; if (n) $('#gIdx').textContent = `${Math.round(g.scrollLeft / g.clientWidth) + 1} / ${n}`; }, { passive: true });
 document.addEventListener('keydown', e => { if (dlg.open && e.key === 'ArrowRight') gStep(1); if (dlg.open && e.key === 'ArrowLeft') gStep(-1); });
-function openFromHash() { const h = decodeURIComponent(location.hash.slice(1)); if (/^\d+-\d+$/.test(h)) openListing(h); }
+function openFromHash() { const h = decodeURIComponent(location.hash.slice(1)); if (/^[A-Z0-9]{7}$/.test(h)) openListing(h); }
 window.addEventListener('hashchange', openFromHash);
 
 // Үйлдлүүд

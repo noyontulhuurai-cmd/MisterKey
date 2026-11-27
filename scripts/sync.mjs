@@ -1,6 +1,7 @@
 // remax.mn-ээс Монголын бүх идэвхтэй зарыг татаж, агентын мэдээллийг цэвэрлээд site/data руу бичнэ.
 // Ажиллуулах: node scripts/sync.mjs   (тест: node scripts/sync.mjs --fixture scripts/fixture.json)
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 const BASE = 'https://www.remax.mn';
 const API = BASE + '/search/listing-search/docs/search';
@@ -94,6 +95,8 @@ const pick = (descs, type) => {
 
 function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % BUCKETS; }
 const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+// Нийтэд харагдах код: remax-ийн дугаараас (агентын код агуулдаг) гаргасан, буцааж тайлах боломжгүй богино код
+const code = id => createHash('sha256').update('mrkey:' + id).digest('base64url').replace(/[-_]/g, '').slice(0, 7).toUpperCase();
 const img = f => (f || '').replace(/^L_/, '').replace(/\.jpg$/i, '');
 
 export function transform(list, lk) {
@@ -102,7 +105,7 @@ export function transform(list, lk) {
   const eurToMnt = rates.length ? rates[rates.length >> 1] : 3960;
   const types = {}, rows = [], details = Array.from({ length: BUCKETS }, () => ({}));
   for (const c of list) {
-    const id = c.MLSID;
+    const id = code(c.MLSID);
     const imgs = (c.ListingImages || []).slice().sort((a, b) => (+a.Order) - (+b.Order)).map(i => img(i.FileName)).filter(Boolean);
     const desc = clean(pick(c.ListingDescriptions, '629') || pick(c.ListingDescriptions, '5685'));
     const loc = clean(pick(c.ListingDescriptions, '3139'));
