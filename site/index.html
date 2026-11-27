@@ -21,6 +21,9 @@
   <symbol id="fb" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8z" fill="currentColor"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
   <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 
@@ -38,55 +41,45 @@
     <p class="mark">MR. KEY<span>.</span></p>
     <p class="sub">Ноён Түлхүүр</p>
     <p class="tag">Түлхүүр бүр — шинэ эхлэл</p>
-    <form class="search" id="sForm" role="search">
-      <svg class="i s"><use href="#search"/></svg>
-      <input id="q" type="search" placeholder="Хотхон, дүүрэг, өрөө… жишээ: Зайсан 3 өрөө" aria-label="Зар хайх" autocomplete="off">
-      <button class="btn gold pill">Хайх</button>
-    </form>
-    <div class="quick" id="quick"></div>
-    <p class="upd" id="upd">Зар ачаалж байна…</p>
+    <div class="stats3">
+      <button type="button" id="stAll"><b id="nAll">—</b><span>Идэвхтэй зар</span></button>
+      <button type="button" id="stNew"><b id="nNew">—</b><span>Шинэ · 7 хоног</span></button>
+      <button type="button" id="stSmart"><svg class="i"><use href="#spark"/></svg><span>Ухаалаг хайлт</span></button>
+    </div>
+    <div class="hrow"><button class="btn ghost pill sm" type="button" id="refresh">↻ Шинэчлэх</button><span class="upd" id="upd">Зар ачаалж байна…</span></div>
   </div>
   <a class="scroll" href="#listings" aria-label="Зарууд руу">↓</a>
 </section>
 
 <section class="band" id="listings">
   <div class="wrap">
-    <div class="lhead">
-      <div><p class="eyebrow">Зарууд</p><h2><span id="hCount">Бүх</span> сонголт</h2></div>
-      <div class="seg" id="deal">
-        <button data-v="" aria-pressed="true">Бүгд</button><button data-v="0" aria-pressed="false">Худалдах</button><button data-v="1" aria-pressed="false">Түрээс</button>
+    <div class="fcard" id="fcard">
+      <div class="frow1">
+        <label class="sbox"><svg class="i"><use href="#search"/></svg><input id="q" type="search" placeholder="Хотхон, хаяг, дүүрэг, өрөө, ID-гаар хайх" aria-label="Хайх" autocomplete="off"></label>
+        <button class="chip" type="button" id="bMap" aria-pressed="false"><svg class="i"><use href="#pin"/></svg>Газрын зураг</button>
+        <button class="chip" type="button" id="bMine" aria-pressed="false">Миний зарууд</button>
+        <button class="chip" type="button" id="bFav" aria-pressed="false"><svg class="i"><use href="#heart"/></svg>Хадгалсан (<span id="nFav">0</span>)</button>
+        <button class="chip" type="button" id="bHid" aria-pressed="false" title="Таны жагсаалтаас хассан зарууд — буцааж нэмж болно">− Хассан (<span id="nHid">0</span>)</button>
+        <button class="chip" type="button" id="bReset">Цэвэрлэх</button>
+        <button class="chip ftoggle" type="button" id="bFilters" aria-expanded="false"><svg class="i"><use href="#sliders"/></svg>Шүүлтүүр</button>
+      </div>
+      <div class="fgrid" id="fgrid">
+        <div class="fg">
+          <div class="fh"><span>Төрөл</span><label class="sort">Эрэмбэлэх<select id="fSort"><option value="new">Шинэ эхэндээ</option><option value="pa">Үнэ ↑</option><option value="pd">Үнэ ↓</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option><option value="hot">Хамгийн хямд</option></select></label></div>
+          <div class="chips" id="cDeal"></div>
+        </div>
+        <div class="fg"><div class="fh"><span>Ангилал <i>· хэд ч сонгож болно</i></span></div><div class="chips" id="cCat"></div></div>
+        <div class="fg"><div class="fh"><span>Давхар <i>· хэд ч сонгож болно</i></span></div><div class="chips" id="cFloor"></div></div>
+        <div class="fg"><div class="fh"><span>Дүүрэг <i>· хэд ч сонгож болно</i></span></div><div class="chips" id="cCity"></div></div>
+        <div class="fg"><div class="fh"><span>Зарласан огноо</span></div><div class="chips" id="cDate"></div><input type="date" id="fSince" hidden aria-label="Огнооноос хойш"></div>
+        <div class="fg"><div class="fh"><span>Өрөө <i>· хэд ч сонгож болно</i></span></div><div class="chips" id="cRooms"></div></div>
+        <div class="fg"><div class="fh"><span>Үнэ (сая ₮)</span></div><div class="range"><input id="pMin" type="number" inputmode="decimal" placeholder="Доод үнэ"><span>—</span><input id="pMax" type="number" inputmode="decimal" placeholder="Дээд үнэ"></div><p class="hint">Жишээ: 250 — 500 = 250–500 сая ₮</p></div>
+        <div class="fg"><div class="fh"><span>Талбай (м²)</span></div><div class="range"><input id="aMin" type="number" inputmode="decimal" placeholder="Доод м²"><span>—</span><input id="aMax" type="number" inputmode="decimal" placeholder="Дээд м²"></div><p class="hint">Жишээ: 50 — 80 = 50–80 м²</p></div>
       </div>
     </div>
 
-    <div class="fbar">
-      <select id="fCat" aria-label="Төрөл"><option value="">Бүх төрөл</option></select>
-      <select id="fCity" aria-label="Дүүрэг"><option value="">Бүх дүүрэг</option></select>
-      <select id="fBudget" aria-label="Үнэ">
-        <option value="">Бүх үнэ</option><option value="0-250">250 сая хүртэл</option><option value="250-500">250–500 сая</option>
-        <option value="500-1000">500 сая – 1 тэрбум</option><option value="1000-">1 тэрбумаас дээш</option>
-        <option value="0-3">Түрээс: 3 сая хүртэл</option><option value="3-6">Түрээс: 3–6 сая</option><option value="6-">Түрээс: 6 саяас дээш</option>
-      </select>
-      <select id="fRooms" aria-label="Өрөө"><option value="">Өрөө</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5+</option></select>
-      <select id="fSort" aria-label="Эрэмбэ"><option value="new">Шинэ эхэндээ</option><option value="pa">Үнэ ↑</option><option value="pd">Үнэ ↓</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option><option value="hot">Хамгийн хямд</option></select>
-      <button class="btn ghost pill" type="button" id="moreF" aria-expanded="false"><svg class="i"><use href="#sliders"/></svg>Нэмэлт</button>
-    </div>
-    <div class="fmore" id="fMoreBox" hidden>
-      <label>Үнэ, доод (сая ₮)<input id="fMin" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-      <label>Үнэ, дээд (сая ₮)<input id="fMax" type="number" inputmode="decimal" min="0" placeholder="∞"></label>
-      <label>Талбай, доод (м²)<input id="fArea" type="number" inputmode="decimal" min="0" placeholder="0"></label>
-      <div class="toggles">
-        <label class="tg"><input type="checkbox" id="fHot"> Дунджаас 15%+ хямд</label>
-        <label class="tg"><input type="checkbox" id="fPhoto"> Зурагтай</label>
-        <label class="tg"><input type="checkbox" id="fMine"> Ноён Түлхүүрийн зар</label>
-      </div>
-    </div>
-    <div class="fstat">
-      <p class="count" id="count" aria-live="polite"></p>
-      <div class="fr">
-        <label class="tg fav"><input type="checkbox" id="fFav"> Хадгалсан <b id="favN">0</b></label>
-        <button class="link" id="reset" type="button">Цэвэрлэх</button>
-      </div>
-    </div>
+    <div class="lhead"><h2 id="lTitle">Листингүүд</h2><p class="count" id="count" aria-live="polite"></p></div>
+    <div class="map" id="map" hidden></div>
     <div class="grid" id="grid"></div>
     <div class="more"><button class="btn ghost pill" id="more" hidden>Цааш үзэх</button></div>
   </div>
@@ -157,14 +150,15 @@
   <a href="#">Нүүр</a><a href="#listings">Зар</a><a href="#prices">Зах зээл</a><a href="#tools">Тооцоо</a><a class="call" href="tel:99991067">Залгах</a>
 </nav>
 
-<dialog id="dlg" aria-label="Зарын дэлгэрэнгүй">
-  <div class="dwrap">
-    <button class="x" id="dClose" aria-label="Хаах">✕</button>
-    <div class="gal" id="gal"></div>
-    <div class="gnav"><button id="gPrev" aria-label="Өмнөх зураг">‹</button><span id="gIdx"></span><button id="gNext" aria-label="Дараах зураг">›</button></div>
-    <div class="dbody" id="dBody"></div>
-  </div>
-</dialog>
+<dialog id="dlg" aria-label="Зарын дэлгэрэнгүй"><div class="dwrap" id="dWrap"></div></dialog>
+<dialog id="cmpDlg" aria-label="Харьцуулах"><div class="dwrap"><button class="x" data-close>✕</button><div class="cmpbody" id="cmpBody"></div></div></dialog>
+<dialog id="aiDlg" aria-label="Ухаалаг хайлт"><div class="dwrap aiw"><button class="x" data-close>✕</button>
+  <p class="eyebrow">Ухаалаг хайлт</p><h2>Юу хайж байгаагаа энгийнээр бичээрэй</h2>
+  <form id="aiForm"><textarea id="aiQ" rows="3" placeholder="Жишээ: Зайсанд 3 өрөө, 500 сая хүртэл, шинэ байр"></textarea>
+  <div class="aiex" id="aiEx"></div><button class="btn gold pill">Хайх</button></form>
+  <div id="aiRes" class="aires"></div></div></dialog>
+<div class="cmpbar" id="cmpBar" hidden><span id="cmpTxt"></span><button class="btn gold pill sm" type="button" id="cmpOpen">Харьцуулах</button><button class="link" type="button" id="cmpClear">Цэвэрлэх</button></div>
+<button class="fab" type="button" id="fab" aria-label="Ухаалаг хайлт"><svg><use href="#spark"/></svg></button>
 <div class="toast" id="toast"></div>
 <script src="app.js?v=__V__" defer></script>
 </body>

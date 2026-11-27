@@ -10,7 +10,7 @@ const FILTER = 'content/IsFindable eq true and content/IsViewable eq true and co
 const FIELDS = ['MLSID', 'AgentId', 'TransactionTypeUID', 'PropertyTypeUID', 'ListingPrice', 'ListingPriceEuro',
   'ListingCurrency', 'RentalPriceGranularityUID', 'TotalArea', 'LotSize2', 'TotalNumOfRooms', 'NumberOfBedrooms',
   'NumberOfBathrooms', 'FloorLevelNumber', 'NumberOfFloors', 'Province', 'City', 'LocalZone', 'StreetName',
-  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location'];
+  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location', 'ListingFeatures'];
 const OUT = 'site/data';
 const BUCKETS = 256;
 const HEADERS = {
@@ -56,14 +56,11 @@ async function fetchAll() {
 }
 
 async function fetchLookups() {
-  try {
-    const r = await fetch(BASE + '/locales_v2/mn-MN/lookups.json', { headers: { 'User-Agent': HEADERS['User-Agent'] } });
-    const arr = await r.json();
-    return Object.fromEntries(arr.map(x => [String(x.ItemName), x.Translation]));
-  } catch (e) {
-    console.warn('lookups алга:', e.message);
-    return {};
-  }
+  const get = async f => (await fetch(BASE + '/locales_v2/mn-MN/' + f, { headers: { 'User-Agent': HEADERS['User-Agent'] } })).json();
+  let lk = {};
+  try { lk = Object.fromEntries((await get('lookups.json')).map(x => [String(x.ItemName), x.Translation])); } catch (e) { console.warn('lookups алга:', e.message); }
+  try { lk.__tr = await get('translate.json'); } catch (e) { console.warn('translate алга:', e.message); lk.__tr = {}; }
+  return lk;
 }
 
 // --- Цэвэрлэгээ: агент, оффис, утас, холбоос ---
@@ -103,6 +100,10 @@ export function transform(list, lk) {
   // Валют хөрвүүлэх ханш: MNT зарын ListingPrice/ListingPriceEuro медиан
   const rates = list.filter(c => c.ListingCurrency === 'MNT' && c.ListingPriceEuro > 0).map(c => c.ListingPrice / c.ListingPriceEuro).sort((a, b) => a - b);
   const eurToMnt = rates.length ? rates[rates.length >> 1] : 3960;
+  const tr = lk.__tr || {};
+  // Санхүүгийн нөхцөлийн онцлогуудыг remax буруу орчуулсан тул хасна
+  const SKIP_F = /Needs Redevelopment|Needs Renovation|No Co-Maker Loan/;
+  const feat = fs => (fs || []).filter(f => !SKIP_F.test(f.FeatureName)).map(f => tr[f.FeatureName] || String(f.FeatureName || '').replace(/^PropertyFeatures_/, '')).filter(Boolean).slice(0, 24);
   const types = {}, rows = [], details = Array.from({ length: BUCKETS }, () => ({}));
   for (const c of list) {
     const id = code(c.MLSID);
@@ -126,7 +127,7 @@ export function transform(list, lk) {
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
       rent ? 'сар' : '', // remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
-    details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms) };
+    details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
   rows.sort((a, b) => b[13] - a[13]);
   return { types, rows, details };
@@ -139,7 +140,7 @@ async function main() {
   let list, lk;
   if (fx > 0) {
     const f = JSON.parse(await readFile(process.argv[fx + 1], 'utf8'));
-    list = f.value.map(v => v.content); lk = f.lookups || {};
+    list = f.value.map(v => v.content); lk = { ...(f.lookups || {}), __tr: f.translate || {} };
   } else {
     [list, lk] = await Promise.all([fetchAll(), fetchLookups()]);
   }
