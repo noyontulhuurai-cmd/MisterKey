@@ -228,13 +228,13 @@ function city() {
   const svg = $('#city'); if (!svg) return;
   const W = 1600, H = 1000; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const T = 26, ox = W / 2, oy = 120; // изометр нэгж
+  const T = 26, ox = W / 2 + 290, oy = 40; // изометр нэгж
   const P = (x, y, z) => [ox + (x - y) * T * 0.866, oy + (x + y) * T * 0.5 - z * T];
   const pts = a => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
   const bs = [];
-  for (let gx = -12; gx < 14; gx += 3) for (let gy = -2; gy < 26; gy += 3) {
+  for (let gx = -16; gx < 22; gx += 3) for (let gy = -6; gy < 42; gy += 3) {
     if (rnd() < 0.18) continue;
-    const w = 1.2 + rnd() * 1.4, d = 1.2 + rnd() * 1.4, cen = Math.hypot(gx - 1, gy - 12);
+    const w = 1.2 + rnd() * 1.4, d = 1.2 + rnd() * 1.4, cen = Math.hypot(gx - 3, gy - 15);
     const h = (rnd() < 0.12 ? 9 + rnd() * 10 : 1 + rnd() * 5) * (cen < 6 ? 0.6 : 1);
     bs.push({ x: gx + rnd(), y: gy + rnd(), w, d, h });
   }
@@ -252,11 +252,11 @@ function city() {
   }).join('');
   // газрын тор ба муруй цамхаг
   let grid = '';
-  for (let k = -16; k <= 30; k += 3) { const a = P(k, -4, 0), b = P(k, 30, 0), c = P(-16, k, 0), d = P(30, k, 0); grid += `M${a[0].toFixed(0)} ${a[1].toFixed(0)}L${b[0].toFixed(0)} ${b[1].toFixed(0)}M${c[0].toFixed(0)} ${c[1].toFixed(0)}L${d[0].toFixed(0)} ${d[1].toFixed(0)}`; }
+  for (let k = -20; k <= 46; k += 3) { const a = P(k, -8, 0), b = P(k, 46, 0), c = P(-20, k, 0), d = P(26, k, 0); grid += `M${a[0].toFixed(0)} ${a[1].toFixed(0)}L${b[0].toFixed(0)} ${b[1].toFixed(0)}M${c[0].toFixed(0)} ${c[1].toFixed(0)}L${d[0].toFixed(0)} ${d[1].toFixed(0)}`; }
   const tower = (cx, cy, r, h) => { let p = ''; const seg = 14; for (let z = 0; z <= h; z += 0.45) { let d = ''; for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const q = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, z); d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } p += d; }
     for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const a = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 0), b = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, h); p += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
     return `<g class="b"><path d="${p}" stroke="#C8A951" stroke-opacity=".55" stroke-width=".7" fill="none"/></g>`; };
-  svg.innerHTML = `<path d="${grid}" stroke="#C8A951" stroke-opacity=".08" stroke-width="1" fill="none"/>` + out + tower(-9, 4, 1.8, 22) + tower(18, 1, 1.4, 16);
+  svg.innerHTML = `<path d="${grid}" stroke="#C8A951" stroke-opacity=".08" stroke-width="1" fill="none"/>` + out + tower(-10, 6, 1.8, 24) + tower(17, 2, 1.4, 17);
 }
 city();
 load();
