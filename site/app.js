@@ -220,5 +220,35 @@ function calc() {
 }
 document.querySelectorAll('.tool input,.tool select').forEach(el => el.addEventListener('input', calc));
 
+// Изометр алтан шугаман хот (санамсаргүй боловч тогтмол үр)
+function city() {
+  const svg = $('#city'); if (!svg) return;
+  const W = 1600, H = 1000; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const T = 26, ox = W / 2, oy = 120; // изометр нэгж
+  const P = (x, y, z) => [ox + (x - y) * T * 0.866, oy + (x + y) * T * 0.5 - z * T];
+  const pts = a => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+  const bs = [];
+  for (let gx = -12; gx < 14; gx += 3) for (let gy = -2; gy < 26; gy += 3) {
+    if (rnd() < 0.18) continue;
+    const w = 1.2 + rnd() * 1.4, d = 1.2 + rnd() * 1.4, cen = Math.hypot(gx - 1, gy - 12);
+    const h = (rnd() < 0.12 ? 9 + rnd() * 10 : 1 + rnd() * 5) * (cen < 6 ? 0.6 : 1);
+    bs.push({ x: gx + rnd(), y: gy + rnd(), w, d, h });
+  }
+  bs.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+  const out = bs.map((b, i) => {
+    const { x, y, w, d, h } = b;
+    const top = [P(x, y, h), P(x + w, y, h), P(x + w, y + d, h), P(x, y + d, h)];
+    const left = [P(x, y + d, 0), P(x + w, y + d, 0), P(x + w, y + d, h), P(x, y + d, h)];
+    const right = [P(x + w, y, 0), P(x + w, y + d, 0), P(x + w, y + d, h), P(x + w, y, h)];
+    let lines = '';
+    for (let z = 0.6; z < h; z += 0.6) { const a = P(x, y + d, z), c = P(x + w, y + d, z), e = P(x + w, y, z); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}`; }
+    for (let k = 0.5; k < w; k += 0.5) { const a = P(x + k, y + d, 0), c = P(x + k, y + d, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
+    for (let k = 0.5; k < d; k += 0.5) { const a = P(x + w, y + k, 0), c = P(x + w, y + k, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
+    return `<g class="b" style="animation-delay:${(i * 18) % 1400}ms"><polygon points="${pts(left)}" fill="#0d0d0f"/><polygon points="${pts(right)}" fill="#0a0a0b"/><polygon points="${pts(top)}" fill="#111113"/><path d="${lines}" stroke="#C8A951" stroke-opacity=".35" stroke-width=".6" fill="none"/><polygon points="${pts(left)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(right)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(top)}" fill="none" stroke="#C8A951" stroke-width="1"/></g>`;
+  }).join('');
+  svg.innerHTML = out;
+}
+city();
 load();
 }

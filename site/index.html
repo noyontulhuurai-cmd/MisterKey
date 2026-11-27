@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0c'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23C8A951' stroke-width='6'/%3E%3Cpath d='M32 32l18 18m-7-7 5-5' stroke='%23C8A951' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.gryphtech.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,14 +31,21 @@
 </header>
 
 <section class="hero">
-  <div class="wrap">
-    <h1>Улаанбаатарын үл хөдлөх хөрөнгийн <span class="g" id="hCount">бүх</span> зар — нэг дор</h1>
-    <p class="lead">Орон сууц, хаус, газар, оффис. Хайгаад, харьцуулаад, нэг дуудлагаар үзлэгээ товлоорой.</p>
+  <svg class="city" id="city" aria-hidden="true"></svg>
+  <div class="hwrap">
+    <p class="mark">Ноён Түлхүүр<span>.</span></p>
+    <p class="tag">Түлхүүр бүр — шинэ эхлэл</p>
+    <h1><span class="g" id="hCount">Бүх</span> зар. Нэг хаалга.</h1>
+    <p class="lead">Улаанбаатарын орон сууц, хаус, газар, оффисын зарыг нэг дороос хайж, үзлэгээ нэг дуудлагаар товлоорой.</p>
     <form class="search" id="sForm" role="search">
       <input id="q" type="search" placeholder="Хотхон, дүүрэг, хороо, өрөө… жишээ: Зайсан 3 өрөө" aria-label="Зар хайх" autocomplete="off">
       <button class="btn gold">Хайх</button>
     </form>
     <div class="chips" id="quick"></div>
+    <div class="hcta">
+      <a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>+976 9999-1067</a>
+      <a class="btn ghost pill" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a>
+    </div>
     <p class="upd" id="upd">Зар ачаалж байна…</p>
   </div>
 </section>
