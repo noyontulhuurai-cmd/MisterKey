@@ -1,0 +1,152 @@
+// remax.mn-ээс Монголын бүх идэвхтэй зарыг татаж, агентын мэдээллийг цэвэрлээд site/data руу бичнэ.
+// Ажиллуулах: node scripts/sync.mjs   (тест: node scripts/sync.mjs --fixture scripts/fixture.json)
+import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+
+const BASE = 'https://www.remax.mn';
+const API = BASE + '/search/listing-search/docs/search';
+const MY_AGENT_ID = 119082006; // З. Амгалан
+const FILTER = 'content/IsFindable eq true and content/IsViewable eq true and content/CountryID eq 119';
+const FIELDS = ['MLSID', 'AgentId', 'TransactionTypeUID', 'PropertyTypeUID', 'ListingPrice', 'ListingPriceEuro',
+  'ListingCurrency', 'RentalPriceGranularityUID', 'TotalArea', 'LotSize2', 'TotalNumOfRooms', 'NumberOfBedrooms',
+  'NumberOfBathrooms', 'FloorLevelNumber', 'NumberOfFloors', 'Province', 'City', 'LocalZone', 'StreetName',
+  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location'];
+const OUT = 'site/data';
+const BUCKETS = 256;
+const HEADERS = {
+  'Content-Type': 'application/json',
+  'Accept': 'application/json',
+  'Origin': BASE,
+  'Referer': BASE + '/listings',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36',
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function post(body, tries = 4) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(API, { method: 'POST', headers: HEADERS, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
+      return await r.json();
+    } catch (e) {
+      if (i >= tries) throw e;
+      console.warn('retry', i, e.message);
+      await sleep(2000 * i);
+    }
+  }
+}
+
+async function fetchAll() {
+  const select = FIELDS.map(f => 'content/' + f).join(',');
+  const first = await post({ search: '*', filter: FILTER, top: 0, count: true });
+  const total = first['@odata.count'];
+  console.log('remax.mn нийт:', total);
+  const seen = new Map();
+  for (let skip = 0; skip < total + 1000; skip += 1000) {
+    const j = await post({ search: '*', filter: FILTER, top: 1000, skip, select, orderby: 'content/OrigListingDate desc' });
+    const v = j.value || [];
+    for (const x of v) if (x.content?.MLSID) seen.set(x.content.MLSID, x.content);
+    console.log('  татсан', skip + v.length);
+    if (v.length < 1000) break;
+    await sleep(400);
+  }
+  if (seen.size < total * 0.9) throw new Error(`Дутуу татагдлаа: ${seen.size}/${total}`);
+  return [...seen.values()];
+}
+
+async function fetchLookups() {
+  try {
+    const r = await fetch(BASE + '/locales_v2/mn-MN/lookups.json', { headers: { 'User-Agent': HEADERS['User-Agent'] } });
+    const arr = await r.json();
+    return Object.fromEntries(arr.map(x => [String(x.ItemName), x.Translation]));
+  } catch (e) {
+    console.warn('lookups алга:', e.message);
+    return {};
+  }
+}
+
+// --- Цэвэрлэгээ: агент, оффис, утас, холбоос ---
+// Монгол утас: 8 оронтой, 6-9-өөр эхэлнэ. "0000"-ээр төгссөн тоо (үнэ) хасагдахгүй.
+const PHONE = /(\+?\s?976[\s.-]?)?(?<!\d)(?![6-9]\d[\s.-]?\d{2}[\s.-]?00[\s.-]?00(?!\d))[6-9]\d[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}(?!\d)/g;
+const BAD_LINE = /агент|утас|утсаар|холбоо\s*бари|холбогд|залга|phone|call|viber|whatsapp|telegram|wechat|facebook|instagram|fb\b|remax|ре\s?макс|ри\s?макс|брокер|оффис\s*:|имэйл|e-?mail|☎|📞|📱/i;
+const URL = /https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi;
+
+export function clean(html) {
+  if (!html) return '';
+  let t = String(html)
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\r/g, '').replace(/\*\*/g, '');
+  const phone1 = new RegExp(PHONE.source), url1 = new RegExp(URL.source, 'i');
+  // Холбоо барих мөрийг бүхэлд нь хасна; урт догол мөрөөс зөвхөн утас/холбоосыг арилгана.
+  t = t.split('\n').filter(l => {
+    const contact = BAD_LINE.test(l) || phone1.test(l) || url1.test(l);
+    return !contact || l.length > 120;
+  }).map(l => l.replace(/[☎📞📱]/gu, '')).join('\n');
+  t = t.replace(URL, '').replace(PHONE, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n');
+  return t.trim();
+}
+
+const pick = (descs, type) => {
+  const all = (descs || []).filter(d => String(d.DescriptionTypeUID) === type);
+  return (all.find(d => /mn/i.test(d.ISOLanguageCode || d.LanguageCode)) || all[0] || {}).Description || '';
+};
+
+function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % BUCKETS; }
+const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+const img = f => (f || '').replace(/^L_/, '').replace(/\.jpg$/i, '');
+
+export function transform(list, lk) {
+  // Валют хөрвүүлэх ханш: MNT зарын ListingPrice/ListingPriceEuro медиан
+  const rates = list.filter(c => c.ListingCurrency === 'MNT' && c.ListingPriceEuro > 0).map(c => c.ListingPrice / c.ListingPriceEuro).sort((a, b) => a - b);
+  const eurToMnt = rates.length ? rates[rates.length >> 1] : 3960;
+  const types = {}, rows = [], details = Array.from({ length: BUCKETS }, () => ({}));
+  for (const c of list) {
+    const id = c.MLSID;
+    const imgs = (c.ListingImages || []).slice().sort((a, b) => (+a.Order) - (+b.Order)).map(i => img(i.FileName)).filter(Boolean);
+    const desc = clean(pick(c.ListingDescriptions, '629') || pick(c.ListingDescriptions, '5685'));
+    const loc = clean(pick(c.ListingDescriptions, '3139'));
+    let title = clean(pick(c.ListingDescriptions, '1113')).split('\n')[0];
+    if (!title) title = desc.split('\n')[0];
+    title = title.replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 90);
+    const pt = c.PropertyTypeUID;
+    if (pt != null && !types[pt]) types[pt] = lk[String(pt)] || ('Төрөл ' + pt);
+    const price = c.ListingCurrency === 'MNT' ? c.ListingPrice : Math.round((c.ListingPriceEuro || 0) * eurToMnt);
+    const rent = c.TransactionTypeUID === 260 ? 1 : 0;
+    const coords = c.Location?.coordinates || [];
+    rows.push([
+      id, rent, pt ?? 0, price || 0,
+      num(c.TotalArea) || num(c.LotSize2), num(c.TotalNumOfRooms), num(c.FloorLevelNumber), num(c.NumberOfFloors),
+      c.Province || '', c.City || '', c.LocalZone || '', (c.StreetName || '').trim(),
+      num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
+      c.AgentId === MY_AGENT_ID ? 1 : 0, title,
+      coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
+      rent ? (c.RentalPriceGranularityUID === 596 || !c.RentalPriceGranularityUID ? 'сар' : (lk[String(c.RentalPriceGranularityUID)] || 'сар')) : '',
+    ]);
+    details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms) };
+  }
+  rows.sort((a, b) => b[13] - a[13]);
+  return { types, rows, details };
+}
+
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per'];
+
+async function main() {
+  const fx = process.argv.indexOf('--fixture');
+  let list, lk;
+  if (fx > 0) {
+    const f = JSON.parse(await readFile(process.argv[fx + 1], 'utf8'));
+    list = f.value.map(v => v.content); lk = f.lookups || {};
+  } else {
+    [list, lk] = await Promise.all([fetchAll(), fetchLookups()]);
+  }
+  const { types, rows, details } = transform(list, lk);
+  await rm(OUT, { recursive: true, force: true });
+  await mkdir(OUT + '/d', { recursive: true });
+  const updated = new Date().toISOString();
+  await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, buckets: BUCKETS, cols: COLS, types, rows }));
+  await Promise.all(details.map((d, i) => writeFile(`${OUT}/d/${i}.json`, JSON.stringify(d))));
+  console.log(`Бичлээ: ${rows.length} зар, ${updated}`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });

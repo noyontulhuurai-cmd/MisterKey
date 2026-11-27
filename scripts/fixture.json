@@ -1,0 +1,18 @@
+{
+  "lookups": {"194": "Орон сууц", "20": "Оффис", "211": "Хашаа байшин", "203": "Дуплекс", "18": "Газар", "13": "Үйлчилгээний талбай-жижиглэн", "2806": "Зогсоол", "596": "Сар бүр"},
+  "value": [
+    {"content": {"AgentId": 119083164, "MLSID": "119083164-14", "TotalNumOfRooms": 3, "NumberOfBedrooms": 2, "NumberOfBathrooms": 2, "NumberOfFloors": 16, "TotalArea": 79.12, "PropertyTypeUID": 194, "TransactionTypeUID": 261, "StreetName": "IC TOWN", "Province": "Улаанбаатар", "City": "Хан-Уул", "LocalZone": "8-р хороо", "ListingCurrency": "MNT", "ListingPrice": 292744000, "ListingPriceEuro": 73787.9187, "OrigListingDate": 1791086400, "YearBuilt": "2026", "FloorLevelNumber": "16", "Location": {"coordinates": [106.7969435, 47.8623054]},
+      "ListingImages": [{"FileName": "L_f9f7d95d-d762-458e-9836-a84d287fd8b7.jpg", "Order": "8"}, {"FileName": "L_a4e5a8fa-f630-4897-a51d-8aaa5d501529.jpg", "Order": "1"}],
+      "ListingDescriptions": [
+        {"Description": "ХУД, 8-р хороо, IC Town хотхоны 205-р байранд 79.12 м², 3 өрөө байр.\r<br />Нийт үнэ 292 744 000 ₮, 30000000 урьдчилгаа.\r<br />Утас: 9574-3020\r<br />Агентад: дотор зураггүй\r<br />Мэдээлэл: +976 88112233 эсвэл www.example.mn", "DescriptionTypeUID": "629", "ISOLanguageCode": "mn"},
+        {"Description": "IC TOWN | 3 өрөө | 79.12 м²", "DescriptionTypeUID": "1113", "ISOLanguageCode": "mn"},
+        {"Description": "118-р сургууль, нийтийн тээвэр ойр. 📞9574-3020", "DescriptionTypeUID": "3139", "ISOLanguageCode": "mn"}]}},
+    {"content": {"AgentId": 119075009, "MLSID": "119075009-212", "TotalNumOfRooms": 4, "TotalArea": 120, "NumberOfFloors": 16, "PropertyTypeUID": 194, "TransactionTypeUID": 260, "StreetName": "River garden 2", "Province": "Улаанбаатар", "City": "Хан-Уул", "LocalZone": "15-р хороо", "ListingCurrency": "MNT", "ListingPrice": 6500000, "ListingPriceEuro": 1638.36, "RentalPriceGranularityUID": 596, "OrigListingDate": 1791057600, "YearBuilt": "2021", "FloorLevelNumber": "10", "Location": {"coordinates": [106.9265482, 47.8905767]},
+      "ListingImages": [{"FileName": "L_4781b221-d234-4235-9b39-4acccf2dca16.jpg", "Order": "1"}],
+      "ListingDescriptions": [{"Description": "🔔 FOR RENT\r<br />River garden 2 хотхонд 4 өрөө.\r<br />Сарын түрээс : 6,500,000₮ /3+1/", "DescriptionTypeUID": "629", "ISOLanguageCode": "mn"}, {"Description": "River garden 2 хотхонд 4 өрөө түрээслүүлнэ.", "DescriptionTypeUID": "1113", "ISOLanguageCode": "mn"}]}},
+    {"content": {"AgentId": 119082006, "MLSID": "119082006-441", "TotalNumOfRooms": 5, "TotalArea": 258.49, "PropertyTypeUID": 194, "TransactionTypeUID": 261, "StreetName": null, "Province": "Улаанбаатар", "City": "Баянзүрх", "LocalZone": "26-р хороо", "ListingCurrency": "USD", "ListingPrice": 870000, "ListingPriceEuro": 782000, "OrigListingDate": 1778875200, "YearBuilt": "2025", "FloorLevelNumber": "25",
+      "ListingImages": [{"FileName": "L_494aba9f-fb4a-4bf2-9ddf-b37e34dee465.jpg", "Order": "1"}],
+      "ListingDescriptions": [{"Description": "📍Mandala 365 Residential Tower 5 өрөө тансаг зэрэглэлийн орон сууц худалдана.", "DescriptionTypeUID": "629", "ISOLanguageCode": "mn"}]}},
+    {"content": {"AgentId": 119086096, "MLSID": "119086096-3", "TotalNumOfRooms": 3, "TotalArea": 456, "PropertyTypeUID": 211, "TransactionTypeUID": 261, "Province": "Улаанбаатар", "City": "Сүхбаатар", "LocalZone": "13-р хороо", "ListingCurrency": "MNT", "ListingPrice": 320000000, "ListingPriceEuro": 80657.96, "OrigListingDate": 1791057600, "ListingImages": [], "ListingDescriptions": [{"Description": "СБД 456МКВ ӨМЧЛӨХТЭЙ АОС ХУДАЛДАНА.", "DescriptionTypeUID": "1113", "ISOLanguageCode": "mn"}]}}
+  ]
+}
