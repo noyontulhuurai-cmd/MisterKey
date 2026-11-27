@@ -147,6 +147,14 @@ async function main() {
   await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, buckets: BUCKETS, cols: COLS, types, rows }));
   await Promise.all(details.map((d, i) => writeFile(`${OUT}/d/${i}.json`, JSON.stringify(d))));
   console.log(`Бичлээ: ${rows.length} зар, ${updated}`);
+  // Шалгалт: цэвэрлэсний дараа утас шиг тоо үлдсэн эсэх
+  const left = /(?<!\d)[6-9]\d{3}[\s.-]?\d{4}(?!\d)/;
+  let bad = 0, ex = [];
+  for (const d of details) for (const k in d) { const t = d[k].d + '\n' + d[k].l; const m = t.match(left); if (m && !/0000$/.test(m[0].replace(/\D/g, ''))) { bad++; if (ex.length < 5) ex.push(k + ': …' + t.slice(Math.max(0, m.index - 30), m.index + 15).replace(/\n/g, ' ')); } }
+  for (const r of rows) if (left.test(r[17])) bad++;
+  console.log(`Шалгалт: утас шиг тоотой ${bad} бичлэг`, ex);
+  const size = JSON.stringify(rows).length;
+  console.log(`listings.json ≈ ${(size / 1e6).toFixed(1)} MB`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e); process.exit(1); });
