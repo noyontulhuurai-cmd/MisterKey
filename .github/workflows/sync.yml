@@ -28,6 +28,8 @@ jobs:
           node-version: 22
       - name: remax.mn-ээс зар татах
         run: node scripts/sync.mjs
+      - name: Cache хувилбар
+        run: sed -i "s/__V__/${GITHUB_SHA::7}-$(date +%s)/g" site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
