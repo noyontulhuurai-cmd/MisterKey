@@ -124,7 +124,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? (c.RentalPriceGranularityUID === 596 || !c.RentalPriceGranularityUID ? 'сар' : (lk[String(c.RentalPriceGranularityUID)] || 'сар')) : '',
+      rent ? 'сар' : '', // remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms) };
   }
