@@ -1,0 +1,42 @@
+name: Өдрийн зөвлөгөө нийтлэх
+
+on:
+  schedule:
+    # Улаанбаатарын цагаар өдөр бүр 09:17 (UTC 01:17)
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Тодорхой дугаар нийтлэх (хоосон бол өнөөдрийнх)'
+        required: false
+      dry_run:
+        description: 'Зөвхөн текст харах (1 = нийтлэхгүй)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-tip
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Facebook / Instagram руу нийтлэх
+        run: node scripts/post-tip.mjs
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          TIP_START_DATE: ${{ vars.TIP_START_DATE }}
+          PUBLIC_BASE: ${{ vars.PUBLIC_BASE }}
+          DAY: ${{ inputs.day }}
+          DRY_RUN: ${{ inputs.dry_run }}
