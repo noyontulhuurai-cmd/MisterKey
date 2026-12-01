@@ -36,7 +36,7 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          TIP_START_DATE: ${{ vars.TIP_START_DATE }}
+          TIP_START_DATE: ${{ vars.TIP_START_DATE || '2026-12-02' }}
           PUBLIC_BASE: ${{ vars.PUBLIC_BASE }}
           DAY: ${{ inputs.day }}
           DRY_RUN: ${{ inputs.dry_run }}
