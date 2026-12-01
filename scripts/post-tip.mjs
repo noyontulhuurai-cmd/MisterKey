@@ -89,8 +89,16 @@ const d = dayNumber();
 const num = String(d).padStart(3, '0');
 const text = caption(d);
 console.log(`--- №${num} ---\n${text}\n`);
-if (DRY) process.exit(0);
-if (!FB_PAGE_ID || !FB_PAGE_TOKEN) throw new Error('FB_PAGE_ID / FB_PAGE_TOKEN secret дутуу');
+if (!FB_PAGE_ID || !FB_PAGE_TOKEN) { if (DRY) process.exit(0); throw new Error('FB_PAGE_ID / FB_PAGE_TOKEN secret дутуу'); }
+if (DRY) {
+  // Token шалгах: Page-ийн нэр, пост хийх эрхтэй эсэх
+  const pg = await (await fetch(`${GRAPH}/${FB_PAGE_ID}?fields=name&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
+  if (pg.error) { console.error('Token ✖', pg.error.message); process.exit(1); }
+  const dbg = await (await fetch(`${GRAPH}/me?fields=id,name&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
+  console.log(`Token ✔ Page: ${pg.name}`);
+  console.log(dbg.id === FB_PAGE_ID ? 'Page token мөн ✔' : `Анхаар: энэ token Page-ийнх биш байж магадгүй (me = ${dbg.name || dbg.id})`);
+  process.exit(0);
+}
 
 if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
 
