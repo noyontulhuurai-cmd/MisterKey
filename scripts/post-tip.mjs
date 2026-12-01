@@ -1,0 +1,104 @@
+// Өдрийн зөвлөгөөний постерыг Facebook Page (болон Instagram) руу автоматаар нийтэлнэ.
+// Орчны хувьсагч (GitHub → Settings → Secrets and variables → Actions):
+//   FB_PAGE_ID, FB_PAGE_TOKEN       — заавал (Page-ийн хугацаагүй access token)
+//   IG_USER_ID                      — Instagram-д давхар нийтлэх бол (сонголттой)
+//   TIP_START_DATE                  — №001 нийтлэгдэх өдөр, ж: 2026-12-01 (Variables)
+//   PUBLIC_BASE                     — постер зургийн нийтийн хаяг (Instagram-д хэрэгтэй)
+//   DAY                             — гараар тодорхой өдрийн дугаар нийтлэх (сонголттой)
+//   DRY_RUN=1                       — нийтлэхгүй, зөвхөн текстийг харуулна
+import { readFile } from 'node:fs/promises';
+
+const V = process.env.GRAPH_VERSION || 'v23.0';
+const GRAPH = `https://graph.facebook.com/${V}`;
+const { FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID } = process.env;
+const PUBLIC_BASE = (process.env.PUBLIC_BASE || 'https://noyontulhuurai-cmd.github.io/MisterKey').replace(/\/$/, '');
+const DRY = process.env.DRY_RUN === '1';
+
+const HASHTAGS = '#Үлхөдлөххөрөнгө #Ноёнтүлхүүр #Noyontulkhuur #realestate #MrKey #оронсууц #өдрийнзөвлөгөө';
+
+const groups = JSON.parse(await readFile('tips/tips.json', 'utf8'));
+const total = groups.reduce((s, g) => s + g.tips.length, 0);
+
+// Улаанбаатарын өнөөдрийн огноо (UTC+8)
+const ubToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+
+function dayNumber() {
+  if (process.env.DAY) return +process.env.DAY;
+  const start = process.env.TIP_START_DATE;
+  if (!start) throw new Error('TIP_START_DATE тохируулаагүй байна (ж: 2026-12-01)');
+  const diff = Math.round((Date.parse(ubToday()) - Date.parse(start)) / 86400e3);
+  if (diff < 0) { console.log('Эхлэх өдөр болоогүй байна:', start); process.exit(0); }
+  return (diff % total) + 1; // 35 хоногийн дараа №001-ээс дахин эхэлнэ
+}
+
+function caption(d) {
+  const g = groups[(d - 1) % groups.length];
+  const tip = g.tips[Math.floor((d - 1) / groups.length)];
+  const num = String(d).padStart(3, '0');
+  return [
+    `📌${g.cat} — Өдрийн зөвлөгөө №${num}`,
+    ``,
+    `💡${tip.t.replace('|', ' ')}`,
+    ...tip.p.map(x => `▪️${x}`),
+    ``,
+    `📖${tip.e || ''}`,
+    ``,
+    `💾 Хадгалаад аваарай`,
+    `🔁 Байр сонирхож буй найздаа шэйрлээд, таг хийгээрэй`,
+    `➕ Өдөр бүрийн зөвлөгөөг алгасахгүй бол дагаарай`,
+    ``,
+    `🔑 Ноён Түлхүүр · Mr. Key`,
+    `📲 Утас: 9999 1067`,
+    ``,
+    `${HASHTAGS} ${g.tag}`,
+  ].join('\n');
+}
+
+async function graph(path, params, file) {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(params)) body.append(k, String(v));
+  if (file) body.append('source', new Blob([file], { type: 'image/jpeg' }), 'poster.jpg');
+  body.append('access_token', FB_PAGE_TOKEN);
+  const r = await fetch(`${GRAPH}/${path}`, { method: 'POST', body });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(`${path}: ${JSON.stringify(j.error || j)}`);
+  return j;
+}
+
+// Өнөөдөр энэ дугаар аль хэдийн нийтлэгдсэн эсэх (давхар постоос сэргийлнэ)
+async function alreadyPosted(num) {
+  const u = `${GRAPH}/${FB_PAGE_ID}/published_posts?fields=message,created_time&limit=10&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`;
+  const j = await (await fetch(u)).json();
+  return (j.data || []).some(p => (p.message || '').includes(`Өдрийн зөвлөгөө №${num}`)
+    && new Date(Date.parse(p.created_time) + 8 * 3600e3).toISOString().slice(0, 10) === ubToday());
+}
+
+async function postInstagram(d, text) {
+  const image_url = `${PUBLIC_BASE}/tips/${String(d).padStart(3, '0')}.jpg`;
+  const { id } = await graph(`${IG_USER_ID}/media`, { image_url, caption: text });
+  for (let i = 0; i < 20; i++) { // зураг боловсруулагдахыг хүлээнэ
+    const s = await (await fetch(`${GRAPH}/${id}?fields=status_code&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
+    if (s.status_code === 'FINISHED') break;
+    if (s.status_code === 'ERROR') throw new Error('Instagram зураг боловсруулж чадсангүй');
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  return graph(`${IG_USER_ID}/media_publish`, { creation_id: id });
+}
+
+const d = dayNumber();
+const num = String(d).padStart(3, '0');
+const text = caption(d);
+console.log(`--- №${num} ---\n${text}\n`);
+if (DRY) process.exit(0);
+if (!FB_PAGE_ID || !FB_PAGE_TOKEN) throw new Error('FB_PAGE_ID / FB_PAGE_TOKEN secret дутуу');
+
+if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
+
+const img = await readFile(`site/tips/${num}.jpg`);
+const fb = await graph(`${FB_PAGE_ID}/photos`, { message: text, published: true }, img);
+console.log('Facebook ✔', fb.post_id || fb.id);
+
+if (IG_USER_ID) {
+  try { const ig = await postInstagram(d, text); console.log('Instagram ✔', ig.id); }
+  catch (e) { console.error('Instagram ✖', e.message); process.exitCode = 1; }
+}
