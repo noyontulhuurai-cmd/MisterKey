@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 
 const V = process.env.GRAPH_VERSION || 'v23.0';
 const GRAPH = `https://graph.facebook.com/${V}`;
-const { FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID } = process.env;
+let { FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID } = process.env;
 const PUBLIC_BASE = (process.env.PUBLIC_BASE || 'https://noyontulhuurai-cmd.github.io/MisterKey').replace(/\/$/, '');
 const DRY = process.env.DRY_RUN === '1';
 
@@ -89,16 +89,27 @@ const d = dayNumber();
 const num = String(d).padStart(3, '0');
 const text = caption(d);
 console.log(`--- №${num} ---\n${text}\n`);
-if (!FB_PAGE_ID || !FB_PAGE_TOKEN) { if (DRY) process.exit(0); throw new Error('FB_PAGE_ID / FB_PAGE_TOKEN secret дутуу'); }
-if (DRY) {
-  // Token шалгах: Page-ийн нэр, пост хийх эрхтэй эсэх
-  const pg = await (await fetch(`${GRAPH}/${FB_PAGE_ID}?fields=name&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
-  if (pg.error) { console.error('Token ✖', pg.error.message); process.exit(1); }
-  const dbg = await (await fetch(`${GRAPH}/me?fields=id,name&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
-  console.log(`Token ✔ Page: ${pg.name}`);
-  console.log(dbg.id === FB_PAGE_ID ? 'Page token мөн ✔' : `Анхаар: энэ token Page-ийнх биш байж магадгүй (me = ${dbg.name || dbg.id})`);
-  process.exit(0);
+if (!FB_PAGE_TOKEN) { if (DRY) process.exit(0); throw new Error('FB_PAGE_TOKEN secret дутуу'); }
+
+// Token-оос Page-ийг автоматаар тодорхойлно (хэрэглэгчийн token бол Page token-ыг нь авна)
+async function resolvePage() {
+  const get = async (path) => (await fetch(`${GRAPH}/${path}${path.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
+  const acc = await get('me/accounts?fields=id,name,access_token,instagram_business_account&limit=100');
+  if (!acc.error && Array.isArray(acc.data) && acc.data.length) {
+    const pg = acc.data.find(p => p.id === FB_PAGE_ID) || acc.data.find(p => /mister\s*key/i.test(p.name)) || acc.data[0];
+    FB_PAGE_ID = pg.id; FB_PAGE_TOKEN = pg.access_token;
+    if (!IG_USER_ID && pg.instagram_business_account) IG_USER_ID = pg.instagram_business_account.id;
+    return pg.name + ' (хэрэглэгчийн token-оор)';
+  }
+  const me = await get('me?fields=id,name,instagram_business_account');
+  if (me.error) throw new Error('Token ✖ ' + me.error.message);
+  FB_PAGE_ID = me.id;
+  if (!IG_USER_ID && me.instagram_business_account) IG_USER_ID = me.instagram_business_account.id;
+  return me.name;
 }
+const pageName = await resolvePage();
+console.log(`Token ✔ Page: ${pageName}${IG_USER_ID ? ' · Instagram холбогдсон' : ''}`);
+if (DRY) process.exit(0);
 
 if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
 
