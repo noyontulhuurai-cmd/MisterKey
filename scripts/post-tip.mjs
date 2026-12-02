@@ -101,10 +101,16 @@ async function resolvePage() {
     if (!IG_USER_ID && pg.instagram_business_account) IG_USER_ID = pg.instagram_business_account.id;
     return pg.name + ' (хэрэглэгчийн token-оор)';
   }
-  const me = await get('me?fields=id,name,instagram_business_account');
+  const me = await get('me?metadata=1&fields=id,name');
   if (me.error) throw new Error('Token ✖ ' + me.error.message);
+  const type = me.metadata && me.metadata.type;
+  if (type === 'user') {
+    throw new Error(`Token ✖ Энэ бол "${me.name}" хэрэглэгчийн token, Page-ийн эрхгүй байна. ` +
+      `me/accounts: ${acc.error ? acc.error.message : 'Page олдсонгүй (pages_show_list, pages_manage_posts эрх хэрэгтэй)'}`);
+  }
   FB_PAGE_ID = me.id;
-  if (!IG_USER_ID && me.instagram_business_account) IG_USER_ID = me.instagram_business_account.id;
+  const ig = await get(`${me.id}?fields=instagram_business_account`);
+  if (!IG_USER_ID && ig.instagram_business_account) IG_USER_ID = ig.instagram_business_account.id;
   return me.name;
 }
 const pageName = await resolvePage();
