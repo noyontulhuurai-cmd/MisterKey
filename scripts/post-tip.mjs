@@ -103,8 +103,8 @@ async function resolvePage() {
   }
   const me = await get('me?metadata=1&fields=id,name');
   if (me.error) throw new Error('Token ✖ ' + me.error.message);
-  const type = me.metadata && me.metadata.type;
-  if (type === 'user') {
+  const cat = await get('me?fields=category'); // зөвхөн Page-д category талбар байдаг
+  if (cat.error || !cat.category) {
     throw new Error(`Token ✖ Энэ бол "${me.name}" хэрэглэгчийн token, Page-ийн эрхгүй байна. ` +
       `me/accounts: ${acc.error ? acc.error.message : 'Page олдсонгүй (pages_show_list, pages_manage_posts эрх хэрэгтэй)'}`);
   }
