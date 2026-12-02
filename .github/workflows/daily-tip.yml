@@ -40,10 +40,17 @@ jobs:
           PUBLIC_BASE: ${{ vars.PUBLIC_BASE }}
           DAY: ${{ inputs.day }}
           DRY_RUN: ${{ inputs.dry_run }}
+      - name: Хандалт, шэйрийн статистик цуглуулах
+        if: always() && inputs.dry_run != '1'
+        continue-on-error: true
+        run: node scripts/collect-stats.mjs
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
       - name: Нийтэлсэн тэмдэглэл хадгалах (repo идэвхтэй байлгана)
-        if: success() && inputs.dry_run != '1'
+        if: always() && inputs.dry_run != '1'
         run: |
           [ -f tips/posted.log ] || exit 0
+          git add tips/stats.json 2>/dev/null || true
           git config user.name "mrkey-bot"
           git config user.email "actions@users.noreply.github.com"
           git add tips/posted.log

@@ -122,9 +122,10 @@ if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн 
 const img = await readFile(`site/tips/${num}.jpg`);
 const fb = await graph(`${FB_PAGE_ID}/photos`, { message: text, published: true }, img);
 console.log('Facebook ✔', fb.post_id || fb.id);
-await appendFile('tips/posted.log', `${ubToday()} №${num} ${fb.post_id || fb.id}\n`);
 
+let igId = '';
 if (IG_USER_ID) {
-  try { const ig = await postInstagram(d, text); console.log('Instagram ✔', ig.id); }
+  try { const ig = await postInstagram(d, text); igId = ig.id; console.log('Instagram ✔', ig.id); }
   catch (e) { console.error('Instagram ✖', e.message); process.exitCode = 1; }
 }
+await appendFile('tips/posted.log', `${ubToday()} №${num} ${fb.post_id || fb.id} ${igId}`.trim() + '\n');
