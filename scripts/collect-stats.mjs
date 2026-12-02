@@ -27,7 +27,7 @@ try { log = await readFile('tips/posted.log', 'utf8'); } catch { process.exit(0)
 const stats = {};
 for (const line of log.trim().split('\n')) {
   const [date, numStr, fbId, igId] = line.trim().split(/\s+/);
-  if (!fbId) continue;
+  if (!fbId || !numStr.startsWith('№')) continue;
   const d = parseInt(numStr.replace('№', ''), 10);
   const g = groups[(d - 1) % groups.length];
   const tip = g.tips[Math.floor((d - 1) / groups.length) % g.tips.length];

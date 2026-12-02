@@ -9,6 +9,8 @@ TIPS = os.path.join(ROOT, 'tips')
 OUT = os.path.join(ROOT, 'site', 'tips')
 os.makedirs(OUT, exist_ok=True)
 shutil.copy(os.path.join(TIPS, 'tips.json'), os.path.join(OUT, 'tips.json'))
+if os.path.exists(os.path.join(TIPS, 'holidays.json')):
+    shutil.copy(os.path.join(TIPS, 'holidays.json'), os.path.join(OUT, 'holidays.json'))
 
 groups = json.load(open(os.path.join(TIPS, 'tips.json'), encoding='utf-8'))
 total = sum(len(g['tips']) for g in groups)
@@ -29,5 +31,14 @@ with sync_playwright() as p:
         page.screenshot(path=os.path.join(OUT, f'{d:03d}.jpg'), type='jpeg', quality=92,
                         clip={'x': 0, 'y': 0, 'width': 1080, 'height': 1350})
         print('ok', d)
+    # Баярын постерууд
+    hp = os.path.join(TIPS, 'holidays.json')
+    holidays = json.load(open(hp, encoding='utf-8')) if os.path.exists(hp) else []
+    for h in holidays:
+        page.goto(f'http://127.0.0.1:{port}/holiday.html?key={h["key"]}')
+        page.wait_for_selector('body[data-ready="1"]')
+        page.screenshot(path=os.path.join(OUT, f'holiday-{h["date"]}.jpg'), type='jpeg', quality=92,
+                        clip={'x': 0, 'y': 0, 'width': 1080, 'height': 1350})
+        print('ok holiday', h['date'])
     browser.close()
 srv.shutdown()

@@ -17,10 +17,13 @@ const DRY = process.env.DRY_RUN === '1';
 const HASHTAGS = '#Үлхөдлөххөрөнгө #Ноёнтүлхүүр #Noyontulkhuur #realestate #MrKey #оронсууц #өдрийнзөвлөгөө';
 
 const groups = JSON.parse(await readFile('tips/tips.json', 'utf8'));
+let holidays = [];
+try { holidays = JSON.parse(await readFile('tips/holidays.json', 'utf8')); } catch {}
+const today = process.env.TODAY || null; // туршилтад: TODAY=2026-12-29
 const total = groups.reduce((s, g) => s + g.tips.length, 0);
 
 // Улаанбаатарын өнөөдрийн огноо (UTC+8)
-const ubToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const ubToday = () => process.env.TODAY || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
 function dayNumber() {
   if (process.env.DAY) return +process.env.DAY;
@@ -28,7 +31,9 @@ function dayNumber() {
   if (!start) throw new Error('TIP_START_DATE тохируулаагүй байна (ж: 2026-12-01)');
   const diff = Math.round((Date.parse(ubToday()) - Date.parse(start)) / 86400e3);
   if (diff < 0) { console.log('Эхлэх өдөр болоогүй байна:', start); process.exit(0); }
-  return (diff % total) + 1; // 35 хоногийн дараа №001-ээс дахин эхэлнэ
+  // Баярын өдрүүдэд зөвлөгөө гарахгүй тул дарааллыг тасалдуулахгүйн тулд хасна
+  const skipped = holidays.filter(h => h.date >= start && h.date < ubToday()).length;
+  return ((diff - skipped) % total) + 1; // 35 хоногийн дараа №001-ээс дахин эхэлнэ
 }
 
 function caption(d) {
@@ -66,15 +71,15 @@ async function graph(path, params, file) {
 }
 
 // Өнөөдөр энэ дугаар аль хэдийн нийтлэгдсэн эсэх (давхар постоос сэргийлнэ)
-async function alreadyPosted(num) {
+async function alreadyPosted(marker) {
   const u = `${GRAPH}/${FB_PAGE_ID}/published_posts?fields=message,created_time&limit=10&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`;
   const j = await (await fetch(u)).json();
-  return (j.data || []).some(p => (p.message || '').includes(`Өдрийн зөвлөгөө №${num}`)
+  return (j.data || []).some(p => (p.message || '').includes(marker)
     && new Date(Date.parse(p.created_time) + 8 * 3600e3).toISOString().slice(0, 10) === ubToday());
 }
 
-async function postInstagram(d, text) {
-  const image_url = `${PUBLIC_BASE}/tips/${String(d).padStart(3, '0')}.jpg`;
+async function postInstagram(imgName, text) {
+  const image_url = `${PUBLIC_BASE}/tips/${imgName}`;
   const { id } = await graph(`${IG_USER_ID}/media`, { image_url, caption: text });
   for (let i = 0; i < 20; i++) { // зураг боловсруулагдахыг хүлээнэ
     const s = await (await fetch(`${GRAPH}/${id}?fields=status_code&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
@@ -85,10 +90,30 @@ async function postInstagram(d, text) {
   return graph(`${IG_USER_ID}/media_publish`, { creation_id: id });
 }
 
-const d = dayNumber();
-const num = String(d).padStart(3, '0');
-const text = caption(d);
-console.log(`--- №${num} ---\n${text}\n`);
+const holiday = process.env.DAY ? null : holidays.find(h => h.date === ubToday());
+if (holiday) {
+  const [a, b] = holiday.title.split('|');
+  const text = [
+    `🎉${a} ${b || ''}`.trim(),
+    ``,
+    holiday.sub,
+    `✨${holiday.wish}`,
+    ``,
+    `🔁 ${holiday.cta}`,
+    ``,
+    `🔑 Ноён Түлхүүр · Mr. Key`,
+    `📲 Утас: 9999 1067`,
+    ``,
+    `${holiday.tags} #Ноёнтүлхүүр #MrKey #Үлхөдлөххөрөнгө`,
+  ].join('\n');
+  globalThis.__holidayText = text;
+}
+const d = holiday ? 0 : dayNumber();
+const num = holiday ? 'BAYR' : String(d).padStart(3, '0');
+const text = holiday ? globalThis.__holidayText : caption(d);
+const imgName = holiday ? `holiday-${holiday.date}.jpg` : `${num}.jpg`;
+const marker = holiday ? text.split('\n')[0] : `Өдрийн зөвлөгөө №${num}`;
+console.log(`--- ${holiday ? 'Баяр ' + holiday.date : '№' + num} ---\n${text}\n`);
 if (!FB_PAGE_TOKEN) { if (DRY) process.exit(0); throw new Error('FB_PAGE_TOKEN secret дутуу'); }
 
 // Token-оос Page-ийг автоматаар тодорхойлно (хэрэглэгчийн token бол Page token-ыг нь авна)
@@ -117,15 +142,15 @@ const pageName = await resolvePage();
 console.log(`Token ✔ Page: ${pageName}${IG_USER_ID ? ' · Instagram холбогдсон' : ''}`);
 if (DRY) process.exit(0);
 
-if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
+if (await alreadyPosted(marker)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
 
-const img = await readFile(`site/tips/${num}.jpg`);
+const img = await readFile(`site/tips/${imgName}`);
 const fb = await graph(`${FB_PAGE_ID}/photos`, { message: text, published: true }, img);
 console.log('Facebook ✔', fb.post_id || fb.id);
 
 let igId = '';
 if (IG_USER_ID) {
-  try { const ig = await postInstagram(d, text); igId = ig.id; console.log('Instagram ✔', ig.id); }
+  try { const ig = await postInstagram(imgName, text); igId = ig.id; console.log('Instagram ✔', ig.id); }
   catch (e) { console.error('Instagram ✖', e.message); process.exitCode = 1; }
 }
-await appendFile('tips/posted.log', `${ubToday()} №${num} ${fb.post_id || fb.id} ${igId}`.trim() + '\n');
+await appendFile('tips/posted.log', `${ubToday()} ${holiday ? 'БАЯР-' + holiday.key : '№' + num} ${fb.post_id || fb.id} ${igId}`.trim() + '\n');
