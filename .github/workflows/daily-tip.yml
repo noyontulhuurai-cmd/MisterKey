@@ -15,7 +15,7 @@ on:
         default: '0'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: daily-tip
@@ -40,3 +40,13 @@ jobs:
           PUBLIC_BASE: ${{ vars.PUBLIC_BASE }}
           DAY: ${{ inputs.day }}
           DRY_RUN: ${{ inputs.dry_run }}
+      - name: Нийтэлсэн тэмдэглэл хадгалах (repo идэвхтэй байлгана)
+        if: success() && inputs.dry_run != '1'
+        run: |
+          [ -f tips/posted.log ] || exit 0
+          git config user.name "mrkey-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tips/posted.log
+          git diff --cached --quiet && exit 0
+          git commit -m "Өдрийн зөвлөгөө нийтлэгдэв: $(tail -n1 tips/posted.log)"
+          git pull --rebase -q origin main && git push -q origin HEAD:main

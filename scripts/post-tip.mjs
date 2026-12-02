@@ -6,7 +6,7 @@
 //   PUBLIC_BASE                     — постер зургийн нийтийн хаяг (Instagram-д хэрэгтэй)
 //   DAY                             — гараар тодорхой өдрийн дугаар нийтлэх (сонголттой)
 //   DRY_RUN=1                       — нийтлэхгүй, зөвхөн текстийг харуулна
-import { readFile } from 'node:fs/promises';
+import { readFile, appendFile } from 'node:fs/promises';
 
 const V = process.env.GRAPH_VERSION || 'v23.0';
 const GRAPH = `https://graph.facebook.com/${V}`;
@@ -122,6 +122,7 @@ if (await alreadyPosted(num)) { console.log('Өнөөдөр аль хэдийн 
 const img = await readFile(`site/tips/${num}.jpg`);
 const fb = await graph(`${FB_PAGE_ID}/photos`, { message: text, published: true }, img);
 console.log('Facebook ✔', fb.post_id || fb.id);
+await appendFile('tips/posted.log', `${ubToday()} №${num} ${fb.post_id || fb.id}\n`);
 
 if (IG_USER_ID) {
   try { const ig = await postInstagram(d, text); console.log('Instagram ✔', ig.id); }
