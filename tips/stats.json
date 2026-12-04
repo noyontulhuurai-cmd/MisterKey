@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02T22:48:16.786Z",
+ "updated": "2026-12-04T02:02:23.743Z",
  "posts": {
   "№001_2026-12-02": {
    "date": "2026-12-02",
@@ -20,6 +20,20 @@
    "day": 2,
    "cat": "БАРИЛГЫН ХИЙЦ",
    "title": "Ан цав бүр аюултай биш",
+   "fb": {
+    "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
+   },
+   "ig": {
+    "likes": 0,
+    "comments": 0
+   },
+   "score": 0
+  },
+  "№003_2026-12-04": {
+   "date": "2026-12-04",
+   "day": 3,
+   "cat": "ТҮРЭЭС",
+   "title": "Түрээслэгчээ 3 алхмаар шалга",
    "fb": {
     "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
    },
