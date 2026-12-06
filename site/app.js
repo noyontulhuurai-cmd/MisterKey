@@ -374,39 +374,66 @@ $('#cmpBody').addEventListener('click', e => {
 $('#cmpOpen').onclick = openCompare;
 $('#cmpClear').onclick = () => { cmp.clear(); store.set('mk_cmp', []); document.querySelectorAll('[data-act="cmp"]').forEach(b => b.setAttribute('aria-pressed', false)); cmpBar(); };
 
-// ---- Газрын зураг (Leaflet, хэрэгтэй үед ачаална) ----
-let L_ready = null, map = null, cluster = null;
-function loadLeaflet() {
-  if (L_ready) return L_ready;
-  const css = h => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); };
-  const js = h => new Promise((res, rej) => { const s = document.createElement('script'); s.src = h; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-  css('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');
-  css('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css');
-  L_ready = js('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js').then(() => js('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js'));
-  return L_ready;
+// ---- Газрын зураг: MapLibre + OpenFreeMap (түлхүүргүй), maison маягийн алтан загвар ----
+let ML_ready = null, map = null, mapReady = null, popup = null;
+function loadML() {
+  if (ML_ready) return ML_ready;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
+  ML_ready = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  return ML_ready;
 }
-const tiles = () => L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' });
-async function drawMap() {
-  const el = $('#map');
-  try { await loadLeaflet(); } catch { el.innerHTML = '<div class="empty">Газрын зураг ачаалж чадсангүй.</div>'; return; }
-  if (!map) { map = L.map(el, { zoomControl: false, attributionControl: true }).setView([47.918, 106.917], 12); tiles().addTo(map); L.control.zoom({ position: 'bottomright' }).addTo(map); }
-  if (cluster) map.removeLayer(cluster);
-  cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true,
-    iconCreateFunction: c => L.divIcon({ className: '', html: `<div class="gm c"><b>${c.getChildCount()}</b></div>`, iconSize: [58, 58] }) });
-  const icon = L.divIcon({ className: '', html: '<div class="gm"></div>', iconSize: [46, 46] });
-  const pts = VIEW.filter(o => o.lat && o.lng);
-  for (const o of pts) {
-    const m = L.marker([o.lat, o.lng], { icon });
-    m.bindPopup(() => `<div class="mpop">${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : ''}<div><span class="p">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? ' / сар' : ''}</span><span class="t">${esc(ttl(o))}</span><span class="s">${esc(addrOf(o))}</span><button data-open="${esc(o.id)}">Дэлгэрэнгүй</button></div></div>`, { maxWidth: 260 });
-    cluster.addLayer(m);
+async function goldStyle() {
+  const st = await (await fetch('https://tiles.openfreemap.org/styles/dark')).json();
+  const ROAD = /road|highway|street|transport|bridge|tunnel|path|motorway|primary|secondary|trunk|minor|service/;
+  for (const ly of st.layers) {
+    const id = ly.id.toLowerCase(), p = ly.paint = ly.paint || {};
+    if (ly.type === 'background') p['background-color'] = '#0b0e13';
+    else if (ly.type === 'fill') p['fill-color'] = /water/.test(id) ? '#0c1118' : /building/.test(id) ? '#141922' : '#0e1218', p['fill-opacity'] = /building/.test(id) ? .7 : 1, delete p['fill-pattern'], delete p['fill-outline-color'];
+    else if (ly.type === 'fill-extrusion') ly.layout = { ...(ly.layout || {}), visibility: 'none' };
+    else if (ly.type === 'line') {
+      if (/water|river|stream/.test(id)) p['line-color'] = '#141c26';
+      else if (/rail/.test(id)) p['line-color'] = 'rgba(201,164,92,.12)';
+      else if (ROAD.test(id)) p['line-color'] = /motorway|trunk|primary/.test(id) ? 'rgba(201,164,92,.75)' : /secondary|tertiary/.test(id) ? 'rgba(201,164,92,.5)' : 'rgba(201,164,92,.28)';
+      else p['line-color'] = 'rgba(201,164,92,.14)';
+      delete p['line-pattern'];
+    } else if (ly.type === 'symbol') {
+      if (ly.layout?.['text-field']) ly.layout['text-field'] = ['coalesce', ['get', 'name:mn'], ['get', 'name']];
+      p['text-color'] = /city|town|capital/.test(id) ? '#d9b874' : '#8d8167';
+      p['text-halo-color'] = '#0b0e13'; p['text-halo-width'] = 1.4;
+      if (/poi|shield|icon/.test(id)) ly.layout = { ...(ly.layout || {}), visibility: 'none' };
+    }
   }
-  map.addLayer(cluster);
+  return st;
+}
+const popHTML = o => `<div class="mpop">${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : ''}<div><span class="p">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? ' / сар' : ''}</span><span class="t">${esc(ttl(o))}</span><span class="s">${esc(addrOf(o))}</span><button data-open="${esc(o.id)}">Дэлгэрэнгүй</button></div></div>`;
+async function initMap() {
+  await loadML();
+  const style = await goldStyle();
+  map = new maplibregl.Map({ container: 'map', style, center: [106.917, 47.918], zoom: 11.3, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  await new Promise(r => map.on('load', r));
+  map.addSource('ls', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 15 });
+  map.addLayer({ id: 'cl', type: 'circle', source: 'ls', filter: ['has', 'point_count'], paint: { 'circle-color': 'rgba(201,164,92,.2)', 'circle-stroke-color': 'rgba(201,164,92,.6)', 'circle-stroke-width': 1, 'circle-radius': ['step', ['get', 'point_count'], 22, 10, 27, 50, 33, 200, 40] } });
+  map.addLayer({ id: 'cn', type: 'symbol', source: 'ls', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold'] }, paint: { 'text-color': '#f1d9a3' } });
+  map.addLayer({ id: 'pr', type: 'circle', source: 'ls', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': 'rgba(201,164,92,.16)', 'circle-stroke-color': 'rgba(201,164,92,.55)', 'circle-stroke-width': 1, 'circle-radius': 20 } });
+  map.addLayer({ id: 'pd', type: 'circle', source: 'ls', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#e2c27f', 'circle-radius': 4.5, 'circle-blur': .15 } });
+  map.on('click', 'cl', async e => { const f = e.features[0]; const z = await map.getSource('ls').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z }); });
+  map.on('click', 'pr', e => { const o = byId.get(e.features[0].properties.id); if (!o) return; if (popup) popup.remove(); popup = new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setLngLat(e.features[0].geometry.coordinates).setHTML(popHTML(o)).addTo(map); });
+  for (const l of ['cl', 'pr']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+}
+async function drawMap() {
+  try { mapReady = mapReady || initMap(); await mapReady; } catch (e) { mapReady = null; $('#map').innerHTML = '<div class="empty" style="margin:120px 20px">Газрын зураг ачаалж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоорой.</div>'; return; }
+  const pts = VIEW.filter(o => o.lat && o.lng);
+  map.getSource('ls').setData({ type: 'FeatureCollection', features: pts.map(o => ({ type: 'Feature', properties: { id: o.id }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
   $('#mN').textContent = nf.format(VIEW.length);
   $('#mNo').textContent = VIEW.length - pts.length ? ` · ${nf.format(VIEW.length - pts.length)} нь байршилгүй` : '';
   $('#mQ').value = S.q;
   document.querySelectorAll('#mDeal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.deal));
-  setTimeout(() => map.invalidateSize(), 60);
-  if (pts.length && pts.length < ALL.length) map.fitBounds(cluster.getBounds(), { padding: [70, 70], maxZoom: 15 });
+  map.resize();
+  if (pts.length && pts.length < ALL.length) {
+    const b = pts.reduce((a, o) => [Math.min(a[0], o.lng), Math.min(a[1], o.lat), Math.max(a[2], o.lng), Math.max(a[3], o.lat)], [180, 90, -180, -90]);
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 90, maxZoom: 15, duration: 600 });
+  }
 }
 function openMap() { S.map = true; $('#mapFs').hidden = false; document.body.classList.add('mapopen'); drawMap(); }
 function closeMap() { S.map = false; $('#mapFs').hidden = true; document.body.classList.remove('mapopen'); syncUI(); }
@@ -414,7 +441,7 @@ $('#mBack').onclick = closeMap;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.map && !document.querySelector('dialog[open]')) closeMap(); });
 let mt; $('#mQ').addEventListener('input', () => { clearTimeout(mt); mt = setTimeout(() => { S.q = $('#mQ').value; $('#q').value = S.q; apply(); }, 250); });
 $('#mDeal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.deal = b.dataset.v; syncUI(); apply(); });
-$('#map').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openListing(b.dataset.open); });
+document.addEventListener('click', e => { const b = e.target.closest('.mpop [data-open]'); if (b) openListing(b.dataset.open); });
 let dmap = null;
 async function showLoc(o) {
   if (!o?.lat) return;
