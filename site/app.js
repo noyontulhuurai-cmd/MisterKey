@@ -423,17 +423,21 @@ async function initMap() {
 }
 async function drawMap() {
   try { mapReady = mapReady || initMap(); await mapReady; } catch (e) { mapReady = null; $('#map').innerHTML = '<div class="empty" style="margin:120px 20px">Газрын зураг ачаалж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоорой.</div>'; return; }
-  const pts = VIEW.filter(o => o.lat && o.lng);
+  const inMN = o => o.lat > 41.5 && o.lat < 52.2 && o.lng > 87.5 && o.lng < 120;
+  const pts = VIEW.filter(o => o.lat && o.lng && inMN(o));
   map.getSource('ls').setData({ type: 'FeatureCollection', features: pts.map(o => ({ type: 'Feature', properties: { id: o.id }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
   $('#mN').textContent = nf.format(VIEW.length);
   $('#mNo').textContent = VIEW.length - pts.length ? ` · ${nf.format(VIEW.length - pts.length)} нь байршилгүй` : '';
   $('#mQ').value = S.q;
   document.querySelectorAll('#mDeal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.deal));
   map.resize();
-  if (pts.length && pts.length < ALL.length) {
-    const b = pts.reduce((a, o) => [Math.min(a[0], o.lng), Math.min(a[1], o.lat), Math.max(a[2], o.lng), Math.max(a[3], o.lat)], [180, 90, -180, -90]);
-    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 90, maxZoom: 15, duration: 600 });
-  }
+  // Захын цөөн цэгт хэт жижигрэхгүйн тулд 3–97% хувиар хүрээ тогтооно
+  const q = (arr, p) => { const v = arr.slice().sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.max(0, Math.round((v.length - 1) * p)))]; };
+  if (pts.length > 1 && pts.length < 3000) {
+    const lo = pts.length > 30 ? .03 : 0, hi = 1 - lo, xs = pts.map(o => o.lng), ys = pts.map(o => o.lat);
+    map.fitBounds([[q(xs, lo), q(ys, lo)], [q(xs, hi), q(ys, hi)]], { padding: 90, maxZoom: 15, duration: 600 });
+  } else if (pts.length === 1) map.easeTo({ center: [pts[0].lng, pts[0].lat], zoom: 15 });
+  else map.easeTo({ center: [106.917, 47.918], zoom: 11.3 });
 }
 function openMap() { S.map = true; $('#mapFs').hidden = false; document.body.classList.add('mapopen'); drawMap(); }
 function closeMap() { S.map = false; $('#mapFs').hidden = true; document.body.classList.remove('mapopen'); syncUI(); }
