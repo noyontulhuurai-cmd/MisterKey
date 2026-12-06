@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="style.css?v=__V__">
 <script>
 // Шинэ хувилбар гарсан бол хуучин cache-ийг алгасаж шууд шинэчилнэ
-(function(){var V='__V__';if(V.indexOf('__')===0)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(t&&t!==V){var k='mk_rl_'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(t)+location.hash)}}).catch(function(){})})();
+(function(){var V='__V__';if(V.indexOf('__')===0)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(t&&t!==V){var k='mk_rl_'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}var u=new URLSearchParams(location.search);u.set('v',t);location.replace(location.pathname+'?'+u.toString()+location.hash)}}).catch(function(){})})();
 </script>
 </head>
 <body>
@@ -27,6 +27,7 @@
   <symbol id="fb" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8z" fill="currentColor"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
   <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="share" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -66,6 +67,12 @@
 
   <section class="lsec" id="listings">
     <div class="wrap">
+      <div class="shead" id="shead" hidden>
+        <p class="eyebrow">Mister Key · Танд зориулсан сонголт</p>
+        <h2 id="sTitle">Сонгосон зарууд</h2>
+        <p class="mut" id="sSub"></p>
+        <div class="scta"><a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох · 9999-1067</a><a class="btn ghost pill" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a><a class="btn ghost pill" href="./">Бүх зар үзэх</a></div>
+      </div>
       <div class="fcard" id="fcard">
         <div class="frow1">
           <label class="sbox"><span class="g">⌕</span><input id="q" type="search" placeholder="Нэр, хаяг, дүүрэг, өрөө, ID-гаар хайх" aria-label="Хайх" autocomplete="off"></label>
@@ -119,6 +126,15 @@
   <form id="aiForm"><textarea id="aiQ" rows="3" placeholder="Жишээ: Зайсанд 3 өрөө, 500 сая хүртэл, шинэ байр"></textarea>
   <div class="aiex" id="aiEx"></div><button class="btn gold pill">Хайх</button></form>
   <div id="aiRes" class="aires"></div></div></dialog>
+<div class="colbar" id="colBar" hidden><svg class="i"><use href="#link"/></svg><span id="colTxt"></span><button class="btn gold pill sm" type="button" id="colOpen">Холбоос үүсгэх</button><button class="link" type="button" id="colClear">Цэвэрлэх</button></div>
+<dialog id="colDlg" aria-label="Холбоос үүсгэх"><div class="dwrap aiw"><button class="x" data-close>✕</button>
+  <p class="eyebrow">Холбоос үүсгэх · 25 хүртэл зар</p><h2>Харилцагчид илгээх холбоос</h2>
+  <label class="fl2">Гарчиг (заавал биш)<input id="colName" type="text" maxlength="60" placeholder="Жишээ: Бат-Эрдэнэ гуайд — Зайсан 3 өрөө"></label>
+  <div class="colList" id="colList"></div>
+  <label class="fl2">Холбоос<input id="colUrl" type="text" readonly></label>
+  <div class="cta2"><button class="btn gold pill" type="button" id="colCopy"><svg class="i"><use href="#link"/></svg>Хуулах</button><button class="btn ghost pill" type="button" id="colShare">Хуваалцах</button><a class="btn ghost pill" id="colGo" target="_blank" rel="noopener">Нээж харах</a></div>
+  <p class="note">Харилцагч энэ холбоосоор ороход зөвхөн эдгээр зар харагдана. Агентын мэдээлэл харагдахгүй, холбоо барих нь таны утас.</p>
+</div></dialog>
 <div class="cmpbar" id="cmpBar" hidden><span id="cmpTxt"></span><button class="btn gold pill sm" type="button" id="cmpOpen">Харьцуулах</button><button class="link" type="button" id="cmpClear">Цэвэрлэх</button></div>
 <button class="fab" type="button" id="fab" aria-label="Ухаалаг хайлт">✦</button>
 <div class="toast" id="toast"></div>

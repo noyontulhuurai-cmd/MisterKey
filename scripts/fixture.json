@@ -185,5 +185,21 @@
  "translate": {
   "PropertyFeatures_North": "Хойд зүг рүү харсан цонхтой",
   "PropertyFeatures_Playground": "Тоглоомын талбай"
+ },
+ "agents": {
+  "119083164": [
+   "Test Agent",
+   "+976 9574 3020",
+   "REMAX Test",
+   "77010000",
+   "1057147288-42419e19-9bab-455b-9399-c0c1019f89ca.jpg"
+  ],
+  "119082006": [
+   "Amgalan Zorig",
+   "+976 9999 1067",
+   "REMAX Hub Zaisan",
+   "77010007",
+   "1057147288-42419e19-9bab-455b-9399-c0c1019f89ca.jpg"
+  ]
  }
 }

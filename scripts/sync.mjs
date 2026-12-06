@@ -55,6 +55,24 @@ async function fetchAll() {
   return [...seen.values()];
 }
 
+// Монголын агентууд (зарын дэлгэрэнгүйд нэр, утас, оффис харуулах)
+const AGENT_API = BASE + '/search/agent-search/docs/search';
+async function fetchAgents() {
+  const out = {};
+  const sel = ['AgentId', 'AgentName', 'AgentPhone', 'OfficeName', 'OfficePhone', 'AgentPhotoId'].map(f => 'content/' + f).join(',');
+  try {
+    for (let skip = 0; skip < 20000; skip += 1000) {
+      const r = await fetch(AGENT_API, { method: 'POST', headers: HEADERS, body: JSON.stringify({ search: '*', filter: 'content/RegionId eq 119', top: 1000, skip, select: sel }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const v = (await r.json()).value || [];
+      for (const { content: a } of v) if (a?.AgentId) out[a.AgentId] = [String(a.AgentName || '').replace(/\s+/g, ' ').trim(), a.AgentPhone || '', a.OfficeName || '', a.OfficePhone || '', a.AgentPhotoId || ''];
+      if (v.length < 1000) break;
+    }
+    console.log('Агент:', Object.keys(out).length);
+  } catch (e) { console.warn('Агентын жагсаалт алга:', e.message); }
+  return out;
+}
+
 async function fetchLookups() {
   const get = async f => (await fetch(BASE + '/locales_v2/mn-MN/' + f, { headers: { 'User-Agent': HEADERS['User-Agent'] } })).json();
   let lk = {};
@@ -125,7 +143,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? 'сар' : '', 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
+      rent ? 'сар' : '', 0, c.AgentId || 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
@@ -133,7 +151,7 @@ export function transform(list, lk) {
   return { types, rows, details };
 }
 
-const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone'];
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag'];
 const GONE = COLS.indexOf('gone');
 const KEEP_DAYS = 180; // идэвхгүй болсон зарыг хэдэн хоног хадгалах
 const PREV_URL = process.env.PREV_URL || 'https://noyontulhuurai-cmd.github.io/MisterKey/data/';
@@ -171,12 +189,12 @@ function mergeHistory(rows, details, types, prev) {
 
 async function main() {
   const fx = process.argv.indexOf('--fixture');
-  let list, lk;
+  let list, lk, agents = {};
   if (fx > 0) {
     const f = JSON.parse(await readFile(process.argv[fx + 1], 'utf8'));
-    list = f.value.map(v => v.content); lk = { ...(f.lookups || {}), __tr: f.translate || {} };
+    list = f.value.map(v => v.content); lk = { ...(f.lookups || {}), __tr: f.translate || {} }; agents = f.agents || {};
   } else {
-    [list, lk] = await Promise.all([fetchAll(), fetchLookups()]);
+    [list, lk, agents] = await Promise.all([fetchAll(), fetchLookups(), fetchAgents()]);
   }
   const { types, rows, details } = transform(list, lk);
   const pi = process.argv.indexOf('--prev');
@@ -195,6 +213,10 @@ async function main() {
   const active = rows.filter(r => !r[GONE]).length;
   await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, active, buckets: BUCKETS, cols: COLS, types, rows }));
   await Promise.all(details.map((d, i) => writeFile(`${OUT}/d/${i}.json`, JSON.stringify(d))));
+  // Зөвхөн зарт хамаатай агентууд
+  const AG = COLS.indexOf('ag'), used = {};
+  for (const r of rows) { const a = r[AG]; if (a && agents[a]) used[a] = agents[a]; }
+  await writeFile(OUT + '/agents.json', JSON.stringify(used));
   console.log(`Бичлээ: ${rows.length} зар (${active} идэвхтэй), ${updated}`);
   // Шалгалт: цэвэрлэсний дараа утас шиг тоо үлдсэн эсэх
   const left = /(?<!\d)[6-9]\d{3}[\s.-]?\d{4}(?!\d)/;

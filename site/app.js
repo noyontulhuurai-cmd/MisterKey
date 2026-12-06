@@ -28,7 +28,15 @@ const catOf = name => (CATS.find(c => c[2].test(name)) || ['other'])[0];
 const CITY_ABBR = { 'худ': 'Хан-Уул', 'бзд': 'Баянзүрх', 'сбд': 'Сүхбаатар', 'чд': 'Чингэлтэй', 'бгд': 'Баянгол', 'схд': 'Сонгинохайрхан', 'нд': 'Налайх' };
 
 let ALL = [], VIEW = [], shown = 0, META = {};
-const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_hid', [])), cmp = new Set(store.get('mk_cmp', []));
+const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_hid', [])), cmp = new Set(store.get('mk_cmp', [])), col = new Set(store.get('mk_col', []));
+const COL_MAX = 25;
+// Харилцагчид илгээсэн холбоос: ?s=КОД,КОД&t=гарчиг
+const QP = new URLSearchParams(location.search);
+const SHARE = (QP.get('s') || '').split(',').map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9]{7}$/.test(x)).slice(0, COL_MAX);
+const SHARE_T = (QP.get('t') || '').slice(0, 60);
+if (SHARE.length) document.body.classList.add('shared');
+let AGENTS = null;
+const loadAgents = async () => { if (AGENTS) return AGENTS; try { AGENTS = await (await fetch('data/agents.json')).json(); } catch { AGENTS = {}; } return AGENTS; };
 const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, hot: '', st: '', zones: [] });
 let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
@@ -70,6 +78,14 @@ async function load(force) {
   $('#nAll').textContent = nf.format(NA);
   $('#nNew').textContent = nf.format(ALL.filter(o => o.act && o.days <= 7).length);
   $('#nToday').textContent = nf.format(ALL.filter(o => o.act && o.days < 1).length);
+  if (SHARE.length) {
+    const L = SHARE.map(id => byId.get(id)).filter(Boolean);
+    $('#shead').hidden = false;
+    $('#sTitle').textContent = SHARE_T || 'Танд зориулсан сонголт';
+    $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар Mister Key-д хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
+    document.title = (SHARE_T || 'Танд зориулсан сонголт') + ' — Mister Key';
+    const l = $('#landing'); if (l) l.remove();
+  }
   syncUI(); apply();
   if (!force) openFromHash();
 }
@@ -131,7 +147,7 @@ function syncUI() {
   $('#fSince').hidden = S.date !== 'since';
   $('#bMine').setAttribute('aria-pressed', S.mine); $('#bFav').setAttribute('aria-pressed', S.fav); $('#bHid').setAttribute('aria-pressed', S.hid); $('#bMap').setAttribute('aria-pressed', S.map);
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size;
-  cmpBar();
+  cmpBar(); colBar();
   if (S.st || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax || S.hot) showMore(true);
 }
 
@@ -141,6 +157,7 @@ function apply() {
   const since = S.date === 'since' && S.since ? new Date(S.since).getTime() / 1000 : 0;
   const maxDays = ['7', '30', '90'].includes(S.date) ? +S.date : Infinity;
   const cats = new Set(S.cats), floors = new Set(S.floors), cities = new Set(S.cities), rooms = new Set(S.rooms), zones = new Set(S.zones);
+  if (SHARE.length) { VIEW = SHARE.map(id => byId.get(id)).filter(Boolean); shown = 0; $('#grid').innerHTML = ''; more(); $('#count').textContent = ''; return; }
   VIEW = ALL.filter(o => (S.hid ? hidden.has(o.id) : !hidden.has(o.id))
     && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
     && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act)
@@ -175,6 +192,7 @@ function card(o) {
     <div class="side">
       <button type="button" data-act="fav" aria-pressed="${favs.has(o.id)}" aria-label="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button type="button" data-act="cmp" aria-pressed="${cmp.has(o.id)}" aria-label="Харьцуулахад нэмэх" title="Харьцуулах">+</button>
+      <button type="button" data-act="col" aria-pressed="${col.has(o.id)}" aria-label="Холбоост нэмэх" title="Холбоост нэмэх (25 хүртэл)"><svg><use href="#link"/></svg></button>
       <button type="button" data-act="hide" aria-pressed="${isH}" aria-label="${isH ? 'Буцааж нэмэх' : 'Жагсаалтаас хасах'}" title="${isH ? 'Буцааж нэмэх' : 'Хасах'}">${isH ? '↺' : '−'}</button>
     </div></div>
   <div class="cb">
@@ -198,20 +216,39 @@ function more() {
 
 // ---- Хадгалах / харьцуулах / хасах ----
 function toggle(set, key, id, max) {
-  if (set.has(id)) set.delete(id); else { if (max && set.size >= max) { toast(`Хамгийн ихдээ ${max} зар харьцуулна`); return false; } set.add(id); }
+  if (set.has(id)) set.delete(id); else { if (max && set.size >= max) { toast(set === col ? `Нэг холбоост хамгийн ихдээ ${max} зар` : `Хамгийн ихдээ ${max} зар харьцуулна`); return false; } set.add(id); }
   store.set(key, [...set]); return true;
 }
 function act(kind, id, btn) {
   if (kind === 'fav') { toggle(favs, 'mk_favs', id); toast(favs.has(id) ? 'Хадгаллаа' : 'Хадгалснаас хаслаа'); }
   if (kind === 'cmp') { if (!toggle(cmp, 'mk_cmp', id, CMP_MAX)) return; toast(cmp.has(id) ? 'Харьцуулахад нэмлээ' : 'Харьцуулалтаас хаслаа'); }
+  if (kind === 'col') { if (!toggle(col, 'mk_col', id, COL_MAX)) return; toast(col.has(id) ? `Холбоост нэмлээ (${col.size}/${COL_MAX})` : 'Холбооноос хаслаа'); colBar(); }
   if (kind === 'hide') {
     toggle(hidden, 'mk_hid', id); toast(hidden.has(id) ? 'Жагсаалтаас хаслаа — "Хассан" хэсгээс буцааж болно' : 'Буцааж нэмлээ');
     const c = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (c) c.remove();
     VIEW = VIEW.filter(o => o.id !== id); $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(META.nAct ?? ALL.length)} идэвхтэй`;
   }
-  document.querySelectorAll(`[data-id="${CSS.escape(id)}"] [data-act="${kind}"], #dlg [data-act="${kind}"]`).forEach(b => b.setAttribute('aria-pressed', kind === 'fav' ? favs.has(id) : kind === 'cmp' ? cmp.has(id) : hidden.has(id)));
+  document.querySelectorAll(`[data-id="${CSS.escape(id)}"] [data-act="${kind}"], #dlg [data-act="${kind}"]`).forEach(b => b.setAttribute('aria-pressed', kind === 'fav' ? favs.has(id) : kind === 'cmp' ? cmp.has(id) : kind === 'col' ? col.has(id) : hidden.has(id)));
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size; cmpBar();
 }
+function colBar() {
+  const n = [...col].filter(id => byId.has(id)).length;
+  $('#colBar').hidden = !n || SHARE.length > 0;
+  $('#colTxt').textContent = `Холбоос: ${n}/${COL_MAX} зар`;
+}
+const colLink = () => { const t = $('#colName').value.trim(); return location.origin + location.pathname + '?s=' + [...col].filter(id => byId.has(id)).join(',') + (t ? '&t=' + encodeURIComponent(t) : ''); };
+function colRender() {
+  const L = [...col].map(id => byId.get(id)).filter(Boolean);
+  $('#colList').innerHTML = L.map(o => `<div>${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : '<span class="ni"></span>'}<p style="margin:0"><b>${esc(ttl(o))}</b><span>${o.price ? money(o.price) + (o.rent ? ' / сар' : '') : ''}</span></p><button type="button" data-rmcol="${esc(o.id)}" aria-label="Хасах">✕</button></div>`).join('') || '<p class="note">Зар сонгоогүй байна.</p>';
+  const url = colLink(); $('#colUrl').value = url; $('#colGo').href = url;
+}
+$('#colOpen').onclick = () => { colRender(); $('#colDlg').showModal(); };
+$('#colClear').onclick = () => { col.clear(); store.set('mk_col', []); document.querySelectorAll('[data-act="col"]').forEach(b => b.setAttribute('aria-pressed', false)); colBar(); };
+$('#colName').addEventListener('input', () => { const u = colLink(); $('#colUrl').value = u; $('#colGo').href = u; });
+$('#colList').addEventListener('click', e => { const b = e.target.closest('[data-rmcol]'); if (!b) return; act('col', b.dataset.rmcol); colRender(); if (!col.size) $('#colDlg').close(); });
+$('#colCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#colUrl').value); toast('Холбоос хуулагдлаа'); } catch { $('#colUrl').select(); document.execCommand('copy'); toast('Холбоос хуулагдлаа'); } };
+$('#colShare').onclick = async () => { const url = $('#colUrl').value; if (navigator.share) { try { await navigator.share({ title: 'Mister Key — сонгосон зарууд', text: $('#colName').value || 'Танд зориулсан үл хөдлөх хөрөнгийн сонголт', url }); } catch {} } else { try { await navigator.clipboard.writeText(url); toast('Холбоос хуулагдлаа'); } catch {} } };
+$('#colDlg').addEventListener('click', e => { if (e.target === $('#colDlg') || e.target.closest('[data-close]')) $('#colDlg').close(); });
 function cmpBar() {
   const ids = [...cmp].filter(id => byId.has(id));
   $('#cmpBar').hidden = !ids.length;
@@ -260,7 +297,8 @@ async function openListing(id, tab = 'info') {
       <button class="chip ic" type="button" data-act="cmp" aria-pressed="${cmp.has(id)}" title="Харьцуулах">+</button>
       <button class="chip ic" type="button" data-act="fav" aria-pressed="${favs.has(id)}" title="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button class="chip ic" type="button" id="dShare" title="Холбоос хуулах"><svg><use href="#share"/></svg></button>
-      <button class="chip ic" type="button" data-act="hide" aria-pressed="${hidden.has(id)}" title="Жагсаалтаас хасах">−</button>
+      ${SHARE.length ? '' : `<button class="chip ic" type="button" data-act="col" aria-pressed="${col.has(id)}" title="Холбоост нэмэх"><svg><use href="#link"/></svg></button>
+      <button class="chip ic" type="button" data-act="hide" aria-pressed="${hidden.has(id)}" title="Жагсаалтаас хасах">−</button>`}
     </div>
   </div>
   <div class="dgrid" id="tInfo" ${tab === 'info' ? '' : 'hidden'}>
@@ -273,6 +311,7 @@ async function openListing(id, tab = 'info') {
       ${o.ppm ? `<div class="ppm">${nf.format(Math.round(o.ppm))} ₮/м²${o.off != null ? ` · ${o.off > 0 ? `<span class="g">дунджаас ${o.off}% хямд</span>` : `дунджаас ${-o.off}% үнэтэй`}` : ''}</div>` : ''}
       ${o.act ? '' : `<div class="gonebox"><b>Идэвхгүй зар</b> — ${ymd(o.gone)}-нд жагсаалтаас хасагдсан (зарагдсан, түрээслэгдсэн эсвэл хугацаа дууссан байж болно). Ижил төстэй сонголт авахаар залгаарай.</div>`}
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a>
+      ${SHARE.length ? '' : '<div class="agent" id="agBox"><span class="lbl">Зар оруулсан агент</span><span class="ni"></span><div class="ao">Ачаалж байна…</div></div>'}
       <div class="boxes"><div>Талбай<b>${o.area ? o.area + ' м²' : '—'}</b></div><div>Давхар<b>${fl(o) || '—'}</b></div><div>Бүтэц<b>${o.rooms ? o.rooms + ' өрөө' : '—'}</b></div></div>
       ${extra.length ? `<div class="spec">${extra.map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('')}</div>` : ''}
       ${d.d ? `<div class="desc">${esc(d.d)}</div>` : ''}
@@ -288,7 +327,15 @@ async function openListing(id, tab = 'info') {
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a></div>
   </div>`;
   gShow(0);
-  $('#dShare').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#' + id); toast('Холбоос хуулагдлаа'); } catch { toast('Хуулж чадсангүй'); } };
+  if (!SHARE.length) loadAgents().then(A => {
+    const box = $('#agBox'); if (!box || dId !== id) return;
+    const a = A[o.ag];
+    if (!a) { box.innerHTML = '<span class="lbl">Зар оруулсан агент</span><div class="ao" style="grid-column:1/-1">Агентын мэдээлэл олдсонгүй.</div>'; return; }
+    const [nm, ph, of, oph, pic] = a, tel = s => String(s || '').replace(/[^\d+]/g, '');
+    box.innerHTML = `<span class="lbl">Зар оруулсан агент</span>${pic ? `<img src="https://cdn.gryphtech.com/userimages/119/${esc(pic)}" alt="" loading="lazy">` : '<span class="ni"></span>'}
+      <div><div class="an">${esc(nm)}</div><div class="ao">${esc(of)}</div><div class="ap">${ph ? `<a href="tel:${esc(tel(ph))}">${esc(ph)}</a>` : ''}${oph ? `<a href="tel:${esc(tel(oph))}">Оффис: ${esc(oph)}</a>` : ''}</div></div>`;
+  });
+  $('#dShare').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '?s=' + id); toast('Холбоос хуулагдлаа'); } catch { toast('Хуулж чадсангүй'); } };
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
@@ -311,7 +358,7 @@ dlg.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]');
   if (t) { const loc = t.dataset.tab === 'loc'; $('#tInfo').hidden = loc; $('#tLoc').hidden = !loc; document.querySelectorAll('#dlg [data-tab]').forEach(b => b.setAttribute('aria-pressed', b === t)); if (loc) showLoc(byId.get(dId)); }
 });
-dlg.addEventListener('close', () => { if (/^#[A-Z0-9]{7}$/.test(location.hash)) history.replaceState(null, '', location.pathname); });
+dlg.addEventListener('close', () => { if (/^#[A-Z0-9]{7}$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); });
 document.addEventListener('keydown', e => { if (!dlg.open) return; if (e.key === 'ArrowRight') gShow(gI + 1); if (e.key === 'ArrowLeft') gShow(gI - 1); });
 function openFromHash() { const h = decodeURIComponent(location.hash.slice(1)); if (/^[A-Z0-9]{7}$/.test(h)) openListing(h); }
 window.addEventListener('hashchange', openFromHash);
