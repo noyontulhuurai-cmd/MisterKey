@@ -29,8 +29,8 @@ const CITY_ABBR = { 'худ': 'Хан-Уул', 'бзд': 'Баянзүрх', 'с
 
 let ALL = [], VIEW = [], shown = 0, META = {};
 const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_hid', [])), cmp = new Set(store.get('mk_cmp', []));
-const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, hot: false });
-let S = Object.assign(S0(), store.get('mk_s2', {}), { map: false });
+const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, hot: '' });
+let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
 const byId = new Map();
 
@@ -67,7 +67,8 @@ async function load(force) {
   $('#upd').textContent = t; $('#fUpd').textContent = t;
   $('#nAll').textContent = nf.format(ALL.length);
   $('#nNew').textContent = nf.format(ALL.filter(o => o.days <= 7).length);
-  syncUI(); apply(); bars(); calc();
+  $('#nToday').textContent = nf.format(ALL.filter(o => o.days < 1).length);
+  syncUI(); apply();
   if (!force) openFromHash();
 }
 
@@ -99,10 +100,11 @@ function buildChips() {
   $('#cDate').innerHTML = chipHTML('date', [['', 'Бүгд'], ['7', '7 хоног'], ['30', '1 сар'], ['90', '3 сар'], ['since', 'Огнооноос хойш']]);
   const rc = cnt(o => o.rm);
   $('#cRooms').innerHTML = chipHTML('rooms', [['', 'Бүгд'], ...['1', '2', '3', '4', '5'].filter(v => rc[v]).map(v => [v, v === '5' ? '5+' : v, rc[v]])], true);
+  $('#cHot').innerHTML = chipHTML('hot', [['', 'Бүгд'], ['1', 'Дунджаас 15%+ хямд', ALL.filter(o => o.hot).length]]);
 }
 
 function syncUI() {
-  document.querySelectorAll('#fgrid .chip').forEach(b => {
+  document.querySelectorAll('#fcard .chip[data-k]').forEach(b => {
     const k = b.dataset.k, v = b.dataset.v, val = S[k];
     b.setAttribute('aria-pressed', Array.isArray(val) ? (v === '' ? !val.length : val.includes(v)) : String(val) === v);
   });
@@ -112,6 +114,7 @@ function syncUI() {
   $('#bMine').setAttribute('aria-pressed', S.mine); $('#bFav').setAttribute('aria-pressed', S.fav); $('#bHid').setAttribute('aria-pressed', S.hid); $('#bMap').setAttribute('aria-pressed', S.map);
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size;
   cmpBar();
+  if (S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax || S.hot) showMore(true);
 }
 
 function apply() {
@@ -134,26 +137,32 @@ function apply() {
   $('#lTitle').textContent = S.hid ? 'Хассан зарууд' : S.fav ? 'Хадгалсан зарууд' : S.mine ? 'Миний зарууд' : 'Листингүүд';
   $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(ALL.length)} идэвхтэй`;
   if (S.map) drawMap();
-  store.set('mk_s2', S);
+  store.set('mk_s3', S);
 }
 
+const ttl = o => {
+  const where = o.complex || [o.city, o.zone].filter(Boolean).join(', ');
+  const what = [o.area ? `${o.area} м²` : '', o.rooms ? `${o.rooms} өрөө` : '', (o.tname || '').toLowerCase()].filter(Boolean).join(' ');
+  return (where ? where + ' — ' : '') + what + (o.rent ? ' түрээс' : '');
+};
+const addrOf = o => [o.complex, o.zone, o.city ? o.city + (o.ub ? ' дүүрэг' : '') : '', o.ub ? '' : o.prov].filter(Boolean).join(', ');
+const fl = o => o.floor ? (o.floors && o.floor !== o.floors ? `${o.floor}/${o.floors} давхарт` : `${o.floor} давхарт`) : '';
 function card(o) {
-  const addr = [o.complex, o.zone, o.city ? o.city + (o.ub ? ' дүүрэг' : '') : '', o.ub ? '' : o.prov].filter(Boolean).join(', ');
-  const sz = [o.area ? `${o.area} м²` : '', o.floor ? `${o.floor}${o.floors ? '/' + o.floors : ''} давхарт` : ''].filter(Boolean).join(' · ');
+  const sz = [o.area ? `${o.area} м²` : '', fl(o)].filter(Boolean).join(' · ');
   const isH = hidden.has(o.id);
   return `<article class="card${o.mine ? ' mine' : ''}${isH ? ' hidden-card' : ''}" data-id="${esc(o.id)}" tabindex="0">
   <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">` : '<div class="none"><svg><use href="#key"/></svg></div>'}
-    <div class="badges">${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.mine ? '<span class="bd mine">Mr. Key</span>' : ''}${o.hot ? `<span class="bd hot">−${o.off}%</span>` : ''}</div>
+    <div class="badges">${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.hot ? `<span class="bd hot">−${o.off}%</span>` : ''}</div>
+    ${o.mine ? '<span class="bd vip">✦ MISTER KEY</span>' : ''}
     <div class="side">
       <button type="button" data-act="fav" aria-pressed="${favs.has(o.id)}" aria-label="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button type="button" data-act="cmp" aria-pressed="${cmp.has(o.id)}" aria-label="Харьцуулахад нэмэх" title="Харьцуулах">+</button>
       <button type="button" data-act="hide" aria-pressed="${isH}" aria-label="${isH ? 'Буцааж нэмэх' : 'Жагсаалтаас хасах'}" title="${isH ? 'Буцааж нэмэх' : 'Хасах'}">${isH ? '↺' : '−'}</button>
-    </div>
-    ${o.imgs > 1 ? `<span class="pc">${o.imgs} зураг</span>` : ''}</div>
+    </div></div>
   <div class="cb">
     <div class="crumb">${esc([o.tname, o.city].filter(Boolean).join(' · '))}</div>
-    <div class="tt">${esc(o.title || o.tname)}</div>
-    <div class="addr">${esc(addr)}</div>
+    <div class="tt">${esc(ttl(o))}</div>
+    <div class="addr">${esc(addrOf(o))}</div>
     <div class="idl"><span>ID: ${esc(o.id)}</span><span>${ymd(o.listed)}</span></div>
     <div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? '<small> / сар</small>' : ''}</div>
     <div class="sz">${sz}</div>
@@ -162,10 +171,11 @@ function card(o) {
 
 function more() {
   const g = $('#grid');
-  if (!VIEW.length) { g.innerHTML = `<div class="empty">${S.hid ? 'Хассан зар алга.' : S.fav ? 'Хадгалсан зар алга. Зарын ♡ дээр дарж хадгална.' : 'Таарах зар олдсонгүй. Шүүлтүүрээ сулруулаад үзээрэй, эсвэл <a href="tel:99991067">9999-1067</a> руу залгаж хүсэлтээ хэлээрэй.'}</div>`; $('#more').hidden = true; return; }
+  if (!VIEW.length) { $('#shown').textContent = ''; g.innerHTML = `<div class="empty">${S.hid ? 'Хассан зар алга.' : S.fav ? 'Хадгалсан зар алга. Зарын ♡ дээр дарж хадгална.' : 'Таарах зар олдсонгүй. Шүүлтүүрээ сулруулаад үзээрэй, эсвэл <a href="tel:99991067">9999-1067</a> руу залгаж хүсэлтээ хэлээрэй.'}</div>`; $('#more').hidden = true; return; }
   g.insertAdjacentHTML('beforeend', VIEW.slice(shown, shown + PAGE).map(card).join(''));
-  shown += PAGE; $('#more').hidden = shown >= VIEW.length;
-  $('#more').textContent = `Цааш үзэх (${nf.format(Math.max(0, VIEW.length - shown))})`;
+  shown = Math.min(shown + PAGE, VIEW.length); $('#more').hidden = shown >= VIEW.length;
+  $('#more').textContent = `Дараагийн ${Math.min(PAGE, VIEW.length - shown) || PAGE} зарыг үзэх`;
+  $('#shown').textContent = `${nf.format(shown)} / ${nf.format(VIEW.length)} харуулж байна`;
 }
 
 // ---- Хадгалах / харьцуулах / хасах ----
@@ -223,7 +233,7 @@ async function openListing(id, tab = 'info') {
   $('#dWrap').innerHTML = `<button class="x" data-close aria-label="Хаах">✕</button>
   <div class="dhead">
     <div class="crumb">${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)} · ${esc(o.city)}</div>
-    <h2>${esc(o.title || o.tname)}</h2>
+    <h2>${esc(ttl(o))}</h2>
     <div class="addr">${esc(addr)}</div>
     <div class="idl">ID: ${esc(o.id)} · Зарласан: ${ymd(o.listed)}</div>
     <div class="dacts">
@@ -244,10 +254,10 @@ async function openListing(id, tab = 'info') {
       <div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? '<small> / сар</small>' : ''}</div>
       ${o.ppm ? `<div class="ppm">${nf.format(Math.round(o.ppm))} ₮/м²${o.off != null ? ` · ${o.off > 0 ? `<span class="g">дунджаас ${o.off}% хямд</span>` : `дунджаас ${-o.off}% үнэтэй`}` : ''}</div>` : ''}
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a>
-      <div class="boxes"><div>Талбай<b>${o.area ? o.area + ' м²' : '—'}</b></div><div>Давхар<b>${o.floor ? o.floor + (o.floors ? '/' + o.floors : '') + ' давхарт' : '—'}</b></div><div>Бүтэц<b>${o.rooms ? o.rooms + ' өрөө' : '—'}</b></div></div>
+      <div class="boxes"><div>Талбай<b>${o.area ? o.area + ' м²' : '—'}</b></div><div>Давхар<b>${fl(o) || '—'}</b></div><div>Бүтэц<b>${o.rooms ? o.rooms + ' өрөө' : '—'}</b></div></div>
       ${extra.length ? `<div class="spec">${extra.map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('')}</div>` : ''}
       ${d.d ? `<div class="desc">${esc(d.d)}</div>` : ''}
-      ${(d.f || []).length ? `<div class="fpills">${d.f.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
+      ${(() => { const p = [[o.city ? o.city + (o.ub ? ' дүүрэг' : '') : '', o.zone].filter(Boolean).join(', '), ...(d.f || []), o.year ? `${o.year} онд ашиглалтад орсон` : ''].filter(Boolean); return p.length ? `<div class="fpills">${p.map(f => `<span>${esc(f)}</span>`).join('')}</div>` : ''; })()}
       <div class="dmore"><a class="btn ghost pill" href="${FB}" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a><a class="btn ghost pill" href="sms:${PHONE}?body=${msg}">SMS илгээх</a></div>
       <p class="note">Үзлэг, нэмэлт мэдээлэл, үнийн хэлэлцээрийг Ноён Түлхүүр (З. Амгалан) зохион байгуулна.</p>
     </div>
@@ -356,7 +366,7 @@ function smartParse(txt) {
   const catW = [['apt', /байр|орон сууц|апартмент/], ['house', /хаус|амины/], ['yard', /хашаа|байшин/], ['retail', /үйлчилгээ\S*|дэлгүүр|лангуу/], ['office', /оффис/], ['land', /газар/], ['park', /зогсоол|гараж/], ['store', /агуулах/], ['object', /объект|барилга/]];
   for (const [c, re] of catW) if (take(re)) { s.cats.push(c); got.push(CATS.find(x => x[0] === c)[1]); }
   if (take(/шинэ\s*зар|сүүлийн|шинээр/)) { s.date = '7'; got.push('Сүүлийн 7 хоног'); }
-  if (take(/хямд\S*|дунджаас доош/)) { s.hot = true; s.sort = 'hot'; got.push('Дунджаас хямд'); }
+  if (take(/хямд\S*|дунджаас доош/)) { s.hot = '1'; s.sort = 'hot'; got.push('Дунджаас хямд'); }
   if (take(/пентхаус/)) { s.floors.push('ph'); got.push('Пентхаус'); }
   const rest = norm(t.replace(/\b(хайж|байна|хэрэгтэй|надад|авах|юм|уу|үү|нь|ба|болон|дотор|орчим|ойр|хотхонд|хотхон|дүүрэг|дүүрэгт|-д|д|т)\b/g, ' ')).split(' ').filter(w => w.length > 2 && !/^\d+$/.test(w)).map(w => w.length > 5 ? w.replace(/(ийн|ын|ад|эд|од|өд|д|т)$/, '') : w);
   s.q = rest.join(' ');
@@ -374,7 +384,7 @@ const openAI = () => { $('#aiRes').textContent = ''; $('#aiDlg').showModal(); $(
 $('#fab').onclick = openAI; $('#stSmart').onclick = openAI;
 
 // ---- Үйлдлүүд ----
-$('#fgrid').addEventListener('click', e => {
+$('#fcard').addEventListener('click', e => {
   const b = e.target.closest('.chip[data-k]'); if (!b) return;
   const k = b.dataset.k, v = b.dataset.v;
   if (b.dataset.m) { if (v === '') S[k] = []; else { const a = new Set(S[k]); a.has(v) ? a.delete(v) : a.add(v); S[k] = [...a]; } }
@@ -395,72 +405,9 @@ const tg = (k, ex) => () => { S[k] = !S[k]; if (S[k]) ex.forEach(x => S[x] = fal
 $('#bMine').onclick = tg('mine', ['fav', 'hid']); $('#bFav').onclick = tg('fav', ['mine', 'hid']); $('#bHid').onclick = tg('hid', ['mine', 'fav']);
 $('#bMap').onclick = () => { S.map = !S.map; syncUI(); if (S.map) drawMap(); else $('#map').hidden = true; };
 $('#bReset').onclick = () => { const m = S.map; S = S0(); S.map = m; syncUI(); apply(); };
-$('#bFilters').onclick = () => { const f = $('#fcard'); f.classList.toggle('open'); $('#bFilters').setAttribute('aria-expanded', f.classList.contains('open')); };
-$('#stAll').onclick = () => { const m = S.map; S = S0(); S.map = m; syncUI(); apply(); $('#listings').scrollIntoView(); };
-$('#stNew').onclick = () => { S.date = '7'; S.sort = 'new'; syncUI(); apply(); $('#listings').scrollIntoView(); };
+function showMore(open) { $('#fExtra').hidden = !open; $('#bMore').setAttribute('aria-expanded', open); }
+$('#bMore').onclick = () => showMore($('#fExtra').hidden);
 $('#refresh').onclick = async () => { $('#refresh').disabled = true; await load(true); $('#refresh').disabled = false; toast('Шинэчиллээ'); };
 
-// Дүүргийн м² үнэ
-let cityMed = [];
-function bars() {
-  const g = {}; for (const o of ALL) if (o.ppm && o.ub && o.city) (g[o.city] = g[o.city] || []).push(o.ppm);
-  cityMed = Object.entries(g).filter(([, a]) => a.length >= 10).map(([c, a]) => ({ c, m: median(a), n: a.length })).sort((a, b) => b.m - a.m);
-  const mx = cityMed[0]?.m || 1;
-  $('#bars').innerHTML = cityMed.map(x => `<button class="bar" type="button" data-c="${esc(x.c)}"><span><b>${esc(x.c)}</b> <span class="n">· ${nf.format(x.n)} зар</span></span><div class="tr"><div class="fl" data-w="${(x.m / mx * 100).toFixed(1)}"></div></div><span class="v">${(x.m / 1e6).toFixed(2)} сая ₮/м²</span></button>`).join('') || '<p class="mut">Өгөгдөл хүрэлцэхгүй байна.</p>';
-  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { document.querySelectorAll('.fl').forEach(f => f.style.width = f.dataset.w + '%'); io.disconnect(); } });
-  io.observe($('#bars'));
-  if (!bars.bound) { bars.bound = 1; $('#bars').addEventListener('click', e => { const b = e.target.closest('.bar'); if (!b) return; const m = S.map; S = S0(); S.map = m; S.deal = '0'; S.cats = ['apt']; S.cities = [b.dataset.c]; syncUI(); apply(); $('#listings').scrollIntoView(); }); }
-  $('#bCity').innerHTML = cityMed.map(x => `<option value="${esc(x.c)}">${esc(x.c)}</option>`).join('');
-}
-
-// Тооцоолуур
-const val = id => Math.max(0, parseFloat($('#' + id).value) || 0);
-function calc() {
-  const c = cityMed.find(x => x.c === $('#bCity').value);
-  if (c) { const m2 = val('bAmt') * 1e6 / c.m; $('#bRes').textContent = m2 ? Math.round(m2) + ' м²' : '—'; $('#bSub').textContent = `${c.c}: дунджаар ${(c.m / 1e6).toFixed(2)} сая ₮/м² · ойролцоогоор ${m2 < 45 ? '1' : m2 < 65 ? '2' : m2 < 95 ? '3' : '4+'} өрөө`; }
-  const P = val('lP') * 1e6, D = Math.min(val('lD'), 100) / 100, r = val('lR') / 1200, n = +$('#lT').value * 12, L = P * (1 - D);
-  const pm = r ? L * r / (1 - (1 + r) ** -n) : L / n;
-  $('#lRes').textContent = L ? nf.format(Math.round(pm)) + ' ₮' : '—';
-  $('#lSub').textContent = L ? `Зээлийн дүн ${money(L)} · нийт төлөх ${money(pm * n)}` : '';
-}
-document.querySelectorAll('.tool input,.tool select').forEach(el => el.addEventListener('input', calc));
-
-
-// Изометр алтан шугаман хот (санамсаргүй боловч тогтмол үр)
-function city() {
-  const svg = $('#city'); if (!svg) return;
-  const W = 1600, H = 1000; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const T = 26, ox = W / 2 + 290, oy = 40; // изометр нэгж
-  const P = (x, y, z) => [ox + (x - y) * T * 0.866, oy + (x + y) * T * 0.5 - z * T];
-  const pts = a => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
-  const bs = [];
-  for (let gx = -16; gx < 22; gx += 3) for (let gy = -6; gy < 42; gy += 3) {
-    if (rnd() < 0.18) continue;
-    const w = 1.2 + rnd() * 1.4, d = 1.2 + rnd() * 1.4, cen = Math.hypot(gx - 3, gy - 15);
-    const h = (rnd() < 0.12 ? 9 + rnd() * 10 : 1 + rnd() * 5) * (cen < 6 ? 0.6 : 1);
-    bs.push({ x: gx + rnd(), y: gy + rnd(), w, d, h });
-  }
-  bs.sort((a, b) => (a.x + a.y) - (b.x + b.y));
-  const out = bs.map((b, i) => {
-    const { x, y, w, d, h } = b;
-    const top = [P(x, y, h), P(x + w, y, h), P(x + w, y + d, h), P(x, y + d, h)];
-    const left = [P(x, y + d, 0), P(x + w, y + d, 0), P(x + w, y + d, h), P(x, y + d, h)];
-    const right = [P(x + w, y, 0), P(x + w, y + d, 0), P(x + w, y + d, h), P(x + w, y, h)];
-    let lines = '';
-    for (let z = 0.6; z < h; z += 0.6) { const a = P(x, y + d, z), c = P(x + w, y + d, z), e = P(x + w, y, z); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}`; }
-    for (let k = 0.5; k < w; k += 0.5) { const a = P(x + k, y + d, 0), c = P(x + k, y + d, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
-    for (let k = 0.5; k < d; k += 0.5) { const a = P(x + w, y + k, 0), c = P(x + w, y + k, h); lines += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
-    return `<g class="b" style="animation-delay:${(i * 18) % 1400}ms"><polygon points="${pts(left)}" fill="#0d1118"/><polygon points="${pts(right)}" fill="#0a0d13"/><polygon points="${pts(top)}" fill="#10151d"/><path d="${lines}" stroke="#C8A951" stroke-opacity=".35" stroke-width=".6" fill="none"/><polygon points="${pts(left)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(right)}" fill="none" stroke="#C8A951" stroke-opacity=".8" stroke-width=".9"/><polygon points="${pts(top)}" fill="none" stroke="#C8A951" stroke-width="1"/></g>`;
-  }).join('');
-  // газрын тор ба муруй цамхаг
-  let grid = '';
-  for (let k = -20; k <= 46; k += 3) { const a = P(k, -8, 0), b = P(k, 46, 0), c = P(-20, k, 0), d = P(26, k, 0); grid += `M${a[0].toFixed(0)} ${a[1].toFixed(0)}L${b[0].toFixed(0)} ${b[1].toFixed(0)}M${c[0].toFixed(0)} ${c[1].toFixed(0)}L${d[0].toFixed(0)} ${d[1].toFixed(0)}`; }
-  const tower = (cx, cy, r, h) => { let p = ''; const seg = 14; for (let z = 0; z <= h; z += 0.45) { let d = ''; for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const q = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, z); d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } p += d; }
-    for (let i = 0; i <= seg; i++) { const t = -Math.PI * 0.15 + i / seg * Math.PI * 1.1; const a = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 0), b = P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, h); p += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
-    return `<g class="b"><path d="${p}" stroke="#C8A951" stroke-opacity=".55" stroke-width=".7" fill="none"/></g>`; };
-  svg.innerHTML = `<path d="${grid}" stroke="#C8A951" stroke-opacity=".08" stroke-width="1" fill="none"/>` + out + tower(-10, 6, 1.8, 24) + tower(17, 2, 1.4, 17);
-}
-city();
 load();
 }
