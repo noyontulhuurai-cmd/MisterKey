@@ -125,7 +125,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? 'сар' : '', // remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
+      rent ? 'сар' : '', 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
@@ -133,7 +133,41 @@ export function transform(list, lk) {
   return { types, rows, details };
 }
 
-const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per'];
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone'];
+const GONE = COLS.indexOf('gone');
+const KEEP_DAYS = 180; // идэвхгүй болсон зарыг хэдэн хоног хадгалах
+const PREV_URL = process.env.PREV_URL || 'https://noyontulhuurai-cmd.github.io/MisterKey/data/';
+
+// Өмнөх байршуулалтыг татна (идэвхгүй зарын түүх хадгалахад)
+async function loadPrev(src) {
+  const get = async f => {
+    if (/^https?:/.test(src)) { const r = await fetch(src + f + '?t=' + Date.now()); if (!r.ok) throw new Error(f + ' HTTP ' + r.status); return r.json(); }
+    return JSON.parse(await readFile(src + f, 'utf8'));
+  };
+  const meta = await get('listings.json');
+  const details = await Promise.all(Array.from({ length: meta.buckets || BUCKETS }, (_, i) => get(`d/${i}.json`).catch(() => ({}))));
+  return { meta, details };
+}
+
+// remax.mn-ээс алга болсон зарыг "идэвхгүй" болгон үлдээнэ
+function mergeHistory(rows, details, types, prev) {
+  const now = Math.floor(Date.now() / 1000);
+  const cur = new Set(rows.map(r => r[0]));
+  const pc = Object.fromEntries((prev.meta.cols || []).map((c, i) => [c, i]));
+  let added = 0, dropped = 0;
+  for (const pr of prev.meta.rows || []) {
+    const id = pr[pc.id];
+    if (cur.has(id)) continue;
+    const row = COLS.map(c => pc[c] != null ? pr[pc[c]] : (c === 'gone' ? 0 : null));
+    if (!row[GONE]) row[GONE] = now;
+    if (now - row[GONE] > KEEP_DAYS * 86400) { dropped++; continue; }
+    if (row[2] != null && !types[row[2]] && prev.meta.types?.[row[2]]) types[row[2]] = prev.meta.types[row[2]];
+    const d = prev.details.map(b => b[id]).find(Boolean);
+    if (d) details[hash(id)][id] = d;
+    rows.push(row); cur.add(id); added++;
+  }
+  console.log(`Түүх: ${added} идэвхгүй зар хадгаллаа, ${dropped} хуучирсныг хаслаа`);
+}
 
 async function main() {
   const fx = process.argv.indexOf('--fixture');
@@ -145,12 +179,23 @@ async function main() {
     [list, lk] = await Promise.all([fetchAll(), fetchLookups()]);
   }
   const { types, rows, details } = transform(list, lk);
+  const pi = process.argv.indexOf('--prev');
+  const prevSrc = pi > 0 ? process.argv[pi + 1] : (fx > 0 ? null : PREV_URL);
+  if (prevSrc) {
+    try { mergeHistory(rows, details, types, await loadPrev(prevSrc)); }
+    catch (e) {
+      // Анхны удаа (өмнөх өгөгдөл байхгүй) бол үргэлжлүүлнэ; бусад үед түүх алдагдахаас сэргийлж зогсоно
+      if (/HTTP 404/.test(e.message) || process.env.ALLOW_NO_PREV) console.warn('Өмнөх өгөгдөл алга, түүхгүй үргэлжлүүлнэ:', e.message);
+      else throw new Error('Өмнөх өгөгдлийг татаж чадсангүй: ' + e.message);
+    }
+  }
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT + '/d', { recursive: true });
   const updated = new Date().toISOString();
-  await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, buckets: BUCKETS, cols: COLS, types, rows }));
+  const active = rows.filter(r => !r[GONE]).length;
+  await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, active, buckets: BUCKETS, cols: COLS, types, rows }));
   await Promise.all(details.map((d, i) => writeFile(`${OUT}/d/${i}.json`, JSON.stringify(d))));
-  console.log(`Бичлээ: ${rows.length} зар, ${updated}`);
+  console.log(`Бичлээ: ${rows.length} зар (${active} идэвхтэй), ${updated}`);
   // Шалгалт: цэвэрлэсний дараа утас шиг тоо үлдсэн эсэх
   const left = /(?<!\d)[6-9]\d{3}[\s.-]?\d{4}(?!\d)/;
   let bad = 0, ex = [];

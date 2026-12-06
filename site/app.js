@@ -29,7 +29,7 @@ const CITY_ABBR = { 'худ': 'Хан-Уул', 'бзд': 'Баянзүрх', 'с
 
 let ALL = [], VIEW = [], shown = 0, META = {};
 const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_hid', [])), cmp = new Set(store.get('mk_cmp', []));
-const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, hot: '' });
+const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, hot: '', st: '', zones: [] });
 let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
 const byId = new Map();
@@ -53,6 +53,7 @@ async function load(force) {
     o.cat = catOf(o.tname);
     o.ub = o.prov === 'Улаанбаатар';
     o.ppm = !o.rent && o.area > 10 && o.price > 0 && o.cat === 'apt' ? o.price / o.area : 0;
+    o.gone = o.gone || 0; o.act = !o.gone;
     o.days = o.listed ? Math.max(0, Math.floor((now - o.listed) / 86400)) : 9999;
     o.fl = o.floor == null ? null : (o.floors && o.floor >= o.floors && o.floors >= 5 && o.cat === 'apt') ? 'ph' : o.floor >= 10 ? '10' : o.floor < 1 ? 'b' : String(o.floor);
     o.rm = o.rooms ? (o.rooms >= 5 ? '5' : String(o.rooms)) : null;
@@ -65,19 +66,20 @@ async function load(force) {
   const d = new Date(META.updated);
   const t = `Шинэчилсэн ${d.toLocaleDateString('mn-MN')} ${d.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' })} · өдөрт 4 удаа`;
   $('#upd').textContent = t; $('#fUpd').textContent = t;
-  $('#nAll').textContent = nf.format(ALL.length);
-  $('#nNew').textContent = nf.format(ALL.filter(o => o.days <= 7).length);
-  $('#nToday').textContent = nf.format(ALL.filter(o => o.days < 1).length);
+  const NA = ALL.filter(o => o.act).length; META.nAct = NA;
+  $('#nAll').textContent = nf.format(NA);
+  $('#nNew').textContent = nf.format(ALL.filter(o => o.act && o.days <= 7).length);
+  $('#nToday').textContent = nf.format(ALL.filter(o => o.act && o.days < 1).length);
   syncUI(); apply();
   if (!force) openFromHash();
 }
 
 function computeHot() {
   const g = {}; const add = (k, v) => (g[k] = g[k] || []).push(v);
-  for (const o of ALL) if (o.ppm) { if (o.complex) add('c|' + norm(o.complex), o.ppm); add('z|' + o.city + o.zone, o.ppm); add('d|' + o.city, o.ppm); }
+  for (const o of ALL) if (o.ppm && o.act) { if (o.complex) add('c|' + norm(o.complex), o.ppm); add('z|' + o.city + o.zone, o.ppm); add('d|' + o.city, o.ppm); }
   const med = {}; for (const k in g) med[k] = { m: median(g[k]), n: g[k].length };
   for (const o of ALL) {
-    if (!o.ppm) continue;
+    if (!o.ppm || !o.act) continue;
     const c = o.complex && med['c|' + norm(o.complex)], z = med['z|' + o.city + o.zone], d = med['d|' + o.city];
     const m = (c && c.n >= 4 && c) || (z && z.n >= 6 && z) || (d && d.n >= 6 && d);
     if (m) { o.off = Math.round((1 - o.ppm / m.m) * 100); o.hot = o.off >= 15 && o.off < 60; o.avg = m.m; }
@@ -100,10 +102,26 @@ function buildChips() {
   $('#cDate').innerHTML = chipHTML('date', [['', 'Бүгд'], ['7', '7 хоног'], ['30', '1 сар'], ['90', '3 сар'], ['since', 'Огнооноос хойш']]);
   const rc = cnt(o => o.rm);
   $('#cRooms').innerHTML = chipHTML('rooms', [['', 'Бүгд'], ...['1', '2', '3', '4', '5'].filter(v => rc[v]).map(v => [v, v === '5' ? '5+' : v, rc[v]])], true);
+  const sc = cnt(o => o.act ? '1' : '0');
+  $('#cSt').innerHTML = chipHTML('st', [['', 'Бүгд'], ['1', 'Идэвхтэй', sc['1'] || 0], ['0', 'Идэвхгүй', sc['0'] || 0]]);
   $('#cHot').innerHTML = chipHTML('hot', [['', 'Бүгд'], ['1', 'Дунджаас 15%+ хямд', ALL.filter(o => o.hot).length]]);
 }
 
+// Сонгосон дүүргийн хороонууд
+function zoneChips() {
+  const cities = S.cities.filter(c => c !== '__rural');
+  $('#zBox').hidden = !cities.length;
+  if (!cities.length) { if (S.zones.length) S.zones = []; return; }
+  const m = {};
+  for (const o of ALL) if (o.ub && o.zone && cities.includes(o.city)) { const k = o.city + '|' + o.zone; m[k] = (m[k] || 0) + 1; }
+  S.zones = S.zones.filter(z => m[z]);
+  const num = z => parseInt(z.split('|')[1]) || 999;
+  const items = Object.entries(m).sort((a, b) => a[0].split('|')[0].localeCompare(b[0].split('|')[0]) || num(a[0]) - num(b[0]))
+    .map(([k, n]) => [k, (cities.length > 1 ? k.split('|')[0] + ' · ' : '') + k.split('|')[1], n]);
+  $('#cZone').innerHTML = chipHTML('zones', [['', 'Бүгд'], ...items], true);
+}
 function syncUI() {
+  zoneChips();
   document.querySelectorAll('#fcard .chip[data-k]').forEach(b => {
     const k = b.dataset.k, v = b.dataset.v, val = S[k];
     b.setAttribute('aria-pressed', Array.isArray(val) ? (v === '' ? !val.length : val.includes(v)) : String(val) === v);
@@ -114,7 +132,7 @@ function syncUI() {
   $('#bMine').setAttribute('aria-pressed', S.mine); $('#bFav').setAttribute('aria-pressed', S.fav); $('#bHid').setAttribute('aria-pressed', S.hid); $('#bMap').setAttribute('aria-pressed', S.map);
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size;
   cmpBar();
-  if (S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax || S.hot) showMore(true);
+  if (S.st || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax || S.hot) showMore(true);
 }
 
 function apply() {
@@ -122,20 +140,20 @@ function apply() {
   const pmin = (+S.pmin || 0) * 1e6, pmax = (+S.pmax || 0) * 1e6 || Infinity, amin = +S.amin || 0, amax = +S.amax || Infinity;
   const since = S.date === 'since' && S.since ? new Date(S.since).getTime() / 1000 : 0;
   const maxDays = ['7', '30', '90'].includes(S.date) ? +S.date : Infinity;
-  const cats = new Set(S.cats), floors = new Set(S.floors), cities = new Set(S.cities), rooms = new Set(S.rooms);
+  const cats = new Set(S.cats), floors = new Set(S.floors), cities = new Set(S.cities), rooms = new Set(S.rooms), zones = new Set(S.zones);
   VIEW = ALL.filter(o => (S.hid ? hidden.has(o.id) : !hidden.has(o.id))
     && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
-    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!rooms.size || rooms.has(o.rm))
+    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act)
     && o.days <= maxDays && (!since || o.listed >= since)
     && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax))
     && (!S.mine || o.mine) && (!S.fav || favs.has(o.id)) && (!S.hot || o.hot)
     && toks.every(w => o.s.includes(w)));
-  const cmpf = { new: (a, b) => b.mine - a.mine || b.listed - a.listed, pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price,
+  const cmpf = { new: (a, b) => b.act - a.act || b.mine - a.mine || b.listed - a.listed, pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price,
     ma: (a, b) => (a.ppm || 9e15) - (b.ppm || 9e15), ar: (a, b) => (b.area || 0) - (a.area || 0), hot: (a, b) => (b.off ?? -999) - (a.off ?? -999) }[S.sort] || ((a, b) => b.listed - a.listed);
   VIEW.sort(cmpf);
   shown = 0; $('#grid').innerHTML = ''; more();
   $('#lTitle').textContent = S.hid ? 'Хассан зарууд' : S.fav ? 'Хадгалсан зарууд' : S.mine ? 'Миний зарууд' : 'Листингүүд';
-  $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(ALL.length)} идэвхтэй`;
+  $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(META.nAct ?? ALL.length)} идэвхтэй`;
   if (S.map) drawMap();
   store.set('mk_s3', S);
 }
@@ -150,10 +168,10 @@ const fl = o => o.floor ? (o.floors && o.floor !== o.floors ? `${o.floor}/${o.fl
 function card(o) {
   const sz = [o.area ? `${o.area} м²` : '', fl(o)].filter(Boolean).join(' · ');
   const isH = hidden.has(o.id);
-  return `<article class="card${o.mine ? ' mine' : ''}${isH ? ' hidden-card' : ''}" data-id="${esc(o.id)}" tabindex="0">
+  return `<article class="card${o.mine ? ' mine' : ''}${isH ? ' hidden-card' : ''}${o.act ? '' : ' gone'}" data-id="${esc(o.id)}" tabindex="0">
   <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">` : '<div class="none"><svg><use href="#key"/></svg></div>'}
-    <div class="badges">${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.hot ? `<span class="bd hot">−${o.off}%</span>` : ''}</div>
-    ${o.mine ? '<span class="bd vip">✦ MISTER KEY</span>' : ''}
+    <div class="badges">${o.act ? '' : '<span class="bd off">Идэвхгүй</span>'}${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.hot ? `<span class="bd hot">−${o.off}%</span>` : ''}</div>
+    ${o.mine && o.act ? '<span class="bd vip">✦ MISTER KEY</span>' : ''}
     <div class="side">
       <button type="button" data-act="fav" aria-pressed="${favs.has(o.id)}" aria-label="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button type="button" data-act="cmp" aria-pressed="${cmp.has(o.id)}" aria-label="Харьцуулахад нэмэх" title="Харьцуулах">+</button>
@@ -189,7 +207,7 @@ function act(kind, id, btn) {
   if (kind === 'hide') {
     toggle(hidden, 'mk_hid', id); toast(hidden.has(id) ? 'Жагсаалтаас хаслаа — "Хассан" хэсгээс буцааж болно' : 'Буцааж нэмлээ');
     const c = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (c) c.remove();
-    VIEW = VIEW.filter(o => o.id !== id); $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(ALL.length)} идэвхтэй`;
+    VIEW = VIEW.filter(o => o.id !== id); $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(META.nAct ?? ALL.length)} идэвхтэй`;
   }
   document.querySelectorAll(`[data-id="${CSS.escape(id)}"] [data-act="${kind}"], #dlg [data-act="${kind}"]`).forEach(b => b.setAttribute('aria-pressed', kind === 'fav' ? favs.has(id) : kind === 'cmp' ? cmp.has(id) : hidden.has(id)));
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size; cmpBar();
@@ -232,7 +250,7 @@ async function openListing(id, tab = 'info') {
   const extra = [['Төрөл', o.tname], ['Унтлагын өрөө', d.b], ['Ариун цэврийн өрөө', d.w], ['Ашиглалтад орсон', o.year], ['Хотхон', o.complex]].filter(x => x[1]);
   $('#dWrap').innerHTML = `<button class="x" data-close aria-label="Хаах">✕</button>
   <div class="dhead">
-    <div class="crumb">${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)} · ${esc(o.city)}</div>
+    <div class="crumb">${o.act ? '' : 'Идэвхгүй · '}${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)} · ${esc(o.city)}</div>
     <h2>${esc(ttl(o))}</h2>
     <div class="addr">${esc(addr)}</div>
     <div class="idl">ID: ${esc(o.id)} · Зарласан: ${ymd(o.listed)}</div>
@@ -253,6 +271,7 @@ async function openListing(id, tab = 'info') {
     <div class="dside">
       <div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? '<small> / сар</small>' : ''}</div>
       ${o.ppm ? `<div class="ppm">${nf.format(Math.round(o.ppm))} ₮/м²${o.off != null ? ` · ${o.off > 0 ? `<span class="g">дунджаас ${o.off}% хямд</span>` : `дунджаас ${-o.off}% үнэтэй`}` : ''}</div>` : ''}
+      ${o.act ? '' : `<div class="gonebox"><b>Идэвхгүй зар</b> — ${ymd(o.gone)}-нд жагсаалтаас хасагдсан (зарагдсан, түрээслэгдсэн эсвэл хугацаа дууссан байж болно). Ижил төстэй сонголт авахаар залгаарай.</div>`}
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a>
       <div class="boxes"><div>Талбай<b>${o.area ? o.area + ' м²' : '—'}</b></div><div>Давхар<b>${fl(o) || '—'}</b></div><div>Бүтэц<b>${o.rooms ? o.rooms + ' өрөө' : '—'}</b></div></div>
       ${extra.length ? `<div class="spec">${extra.map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join('')}</div>` : ''}

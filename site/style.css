@@ -227,3 +227,10 @@ dialog::backdrop{background:rgba(5,7,10,.72);backdrop-filter:blur(4px)}
 .chip b{font-weight:inherit}
 body.onland .cmpbar,body.onland .fab{opacity:0;pointer-events:none}
 .cmpbar,.fab{transition:opacity .3s}
+.zbox{margin-top:10px;padding:12px;border:1px dashed rgba(201,164,92,.3);border-radius:12px;background:rgba(201,164,92,.03)}
+.zbox .chip{min-height:32px;padding:5px 12px;font-size:12.5px}
+.bd.off{background:#3a3f48;color:#d5d7db}
+.card.gone .ph img{filter:grayscale(.85) brightness(.8)}
+.card.gone .pr{color:#9aa0ab}
+.gonebox{padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03);font-size:13px;color:var(--mut)}
+.gonebox b{color:var(--ink)}
