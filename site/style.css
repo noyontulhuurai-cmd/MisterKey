@@ -264,3 +264,14 @@ body.onland .colbar{opacity:0;pointer-events:none}
 body.shared .landing,body.shared .fcard,body.shared .ihero .stats3,body.shared .hrow,body.shared .live,body.shared .cmpbar,body.shared .colbar,body.shared .side,body.shared .fab,body.shared #lTitle{display:none!important}
 body.shared .ihero{padding:70px 0 10px}
 body.shared .ititle{margin:0}
+
+.chip.resetbtn{background:#d81f2c;border-color:#d81f2c;color:#fff;font-weight:800;box-shadow:0 0 14px rgba(216,31,44,.35)}
+.chip.resetbtn:hover{background:#ef2b39;border-color:#ef2b39;color:#fff}
+.bd.exc{background:linear-gradient(135deg,#e2c27f,#b48a3c);color:#16120a;letter-spacing:.04em}
+/* MISTER KEY тамга (зөвхөн эхний зураг) */
+.wm{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2px;pointer-events:none;color:rgba(255,255,255,.42);text-shadow:0 1px 6px rgba(0,0,0,.35);user-select:none}
+.wm b{font-family:Cinzel,'Cormorant Garamond',serif;font-weight:900;letter-spacing:.14em;font-size:clamp(15px,2.2vw,22px);line-height:1}
+.wm span{font-weight:700;letter-spacing:.3em;font-size:clamp(10px,1.2vw,13px)}
+.gmain .wm b{font-size:clamp(22px,3.6vw,40px)}.gmain .wm span{font-size:clamp(12px,1.6vw,18px)}
+.gframe{width:100%;height:100%;border:0;display:block;filter:none}
+.toast{z-index:2147483647}

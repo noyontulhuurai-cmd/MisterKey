@@ -80,11 +80,11 @@
           <button class="chip" type="button" id="bMine" aria-pressed="false">Миний зарууд</button>
           <button class="chip" type="button" id="bFav" aria-pressed="false"><svg class="i hs"><use href="#heart"/></svg><span>Хадгалсан (<b id="nFav">0</b>)</span></button>
           <button class="chip" type="button" id="bHid" aria-pressed="false" title="Таны жагсаалтаас хассан зарууд — буцааж нэмж болно"><span>− Хассан (<b id="nHid">0</b>)</span></button>
-          <button class="chip" type="button" id="bReset">Цэвэрлэх</button>
+          <button class="chip resetbtn" type="button" id="bReset">Цэвэрлэх</button>
         </div>
         <div class="fgrid">
           <div class="fg">
-            <div class="fh"><span>Төрөл</span><label class="sort">Эрэмбэлэх<select id="fSort"><option value="new">Шинэ эхэндээ</option><option value="pd">Үнэтэйгээс хямд</option><option value="pa">Хямдаас үнэтэй</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option><option value="hot">Дунджаас хямд</option></select></label></div>
+            <div class="fh"><span>Төрөл</span><label class="sort">Эрэмбэлэх<select id="fSort"><option value="new">Шинэ эхэндээ</option><option value="pd">Үнэтэйгээс хямд</option><option value="pa">Хямдаас үнэтэй</option><option value="ma">м² үнэ ↑</option><option value="ar">Талбай ↓</option></select></label></div>
             <div class="chips" id="cDeal"></div>
           </div>
           <div class="fg"><div class="fh"><span>Ангилал</span></div><div class="chips" id="cCat"></div></div>
@@ -98,8 +98,7 @@
           <div class="fg"><div class="fh"><span>Талбай (м²)</span></div><div class="range"><input id="aMin" type="number" inputmode="decimal" placeholder="Доод м²"><span>—</span><input id="aMax" type="number" inputmode="decimal" placeholder="Дээд м²"></div><p class="hint">Жишээ: 50 — 80 = 50–80 м²</p></div>
           <div class="fg"><div class="fh"><span>Өрөө</span></div><div class="chips" id="cRooms"></div></div>
           <div class="fg"><div class="fh"><span>Зарласан огноо</span></div><div class="chips" id="cDate"></div><input type="date" id="fSince" hidden aria-label="Огнооноос хойш"></div>
-          <div class="fg"><div class="fh"><span>Үнийн түвшин</span></div><div class="chips" id="cHot"></div></div>
-          <div class="fg"><div class="fh"><span>Төлөв</span></div><div class="chips" id="cSt"></div></div>
+          <div class="fg"><div class="fh"><span>Гэрээний төрөл</span></div><div class="chips" id="cEx"></div></div>
         </div>
       </div>
 
