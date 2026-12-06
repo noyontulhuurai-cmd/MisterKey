@@ -223,3 +223,7 @@ dialog::backdrop{background:rgba(5,7,10,.72);backdrop-filter:blur(4px)}
 .mk{width:14px;height:14px;border-radius:50%;background:#c9a45c;border:2px solid #0b0e13;box-shadow:0 0 0 2px rgba(201,164,92,.4)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}.skel,.lflare,.dot{animation:none}}
+
+.chip b{font-weight:inherit}
+body.onland .cmpbar,body.onland .fab{opacity:0;pointer-events:none}
+.cmpbar,.fab{transition:opacity .3s}

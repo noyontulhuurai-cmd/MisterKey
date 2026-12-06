@@ -409,5 +409,6 @@ function showMore(open) { $('#fExtra').hidden = !open; $('#bMore').setAttribute(
 $('#bMore').onclick = () => showMore($('#fExtra').hidden);
 $('#refresh').onclick = async () => { $('#refresh').disabled = true; await load(true); $('#refresh').disabled = false; toast('Шинэчиллээ'); };
 
+new IntersectionObserver(([e]) => document.body.classList.toggle('onland', e.isIntersecting && e.intersectionRatio > .35), { threshold: [0, .35, 1] }).observe($('#landing'));
 load();
 }
