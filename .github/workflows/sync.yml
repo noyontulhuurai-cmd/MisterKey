@@ -29,7 +29,7 @@ jobs:
       - name: remax.mn-ээс зар татах
         run: node scripts/sync.mjs
       - name: Cache хувилбар
-        run: sed -i "s/__V__/${GITHUB_SHA::7}-$(date +%s)/g" site/index.html
+        run: V="${GITHUB_SHA::7}-$(date +%s)"; sed -i "s/__V__/$V/g" site/index.html; echo "$V" > site/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
