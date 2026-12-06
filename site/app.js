@@ -80,7 +80,7 @@ async function load(force) {
   $('#nToday').textContent = nf.format(ALL.filter(o => o.act && o.days < 1).length);
   if (SHARE.length) {
     const L = SHARE.map(id => byId.get(id)).filter(Boolean);
-    $('#shead').hidden = false;
+    $('#shead').hidden = false; $('#sFoot').hidden = false; document.querySelector('.logo').removeAttribute('href');
     $('#sTitle').textContent = SHARE_T || 'Танд зориулсан сонголт';
     $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар Mister Key-д хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
     document.title = (SHARE_T || 'Танд зориулсан сонголт') + ' — Mister Key';
@@ -243,6 +243,8 @@ function colRender() {
   $('#colList').innerHTML = L.map(o => `<div>${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : '<span class="ni"></span>'}<p style="margin:0"><b>${esc(ttl(o))}</b><span>${o.price ? money(o.price) + (o.rent ? ' / сар' : '') : ''}</span></p><button type="button" data-rmcol="${esc(o.id)}" aria-label="Хасах">✕</button></div>`).join('') || '<p class="note">Зар сонгоогүй байна.</p>';
   const url = colLink(); $('#colUrl').value = url; $('#colGo').href = url;
 }
+$('#ctOpen').onclick = () => $('#ctDlg').showModal();
+$('#ctDlg').addEventListener('click', e => { if (e.target === $('#ctDlg') || e.target.closest('[data-close]')) $('#ctDlg').close(); });
 $('#colOpen').onclick = () => { colRender(); $('#colDlg').showModal(); };
 $('#colClear').onclick = () => { col.clear(); store.set('mk_col', []); document.querySelectorAll('[data-act="col"]').forEach(b => b.setAttribute('aria-pressed', false)); colBar(); };
 $('#colName').addEventListener('input', () => { const u = colLink(); $('#colUrl').value = u; $('#colGo').href = u; });
@@ -385,22 +387,33 @@ function loadLeaflet() {
 }
 const tiles = () => L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' });
 async function drawMap() {
-  const el = $('#map'); el.hidden = false;
+  const el = $('#map');
   try { await loadLeaflet(); } catch { el.innerHTML = '<div class="empty">Газрын зураг ачаалж чадсангүй.</div>'; return; }
-  if (!map) { map = L.map(el, { zoomControl: true }).setView([47.918, 106.917], 12); tiles().addTo(map); }
+  if (!map) { map = L.map(el, { zoomControl: false, attributionControl: true }).setView([47.918, 106.917], 12); tiles().addTo(map); L.control.zoom({ position: 'bottomright' }).addTo(map); }
   if (cluster) map.removeLayer(cluster);
-  cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 50 });
-  const icon = L.divIcon({ className: '', html: '<div class="mk"></div>', iconSize: [14, 14] });
+  cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true,
+    iconCreateFunction: c => L.divIcon({ className: '', html: `<div class="gm c"><b>${c.getChildCount()}</b></div>`, iconSize: [58, 58] }) });
+  const icon = L.divIcon({ className: '', html: '<div class="gm"></div>', iconSize: [46, 46] });
   const pts = VIEW.filter(o => o.lat && o.lng);
   for (const o of pts) {
     const m = L.marker([o.lat, o.lng], { icon });
-    m.bindPopup(() => `<b>${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? ' / сар' : ''}</b><br>${esc(o.title || o.tname)}<br><span style="color:#8f97a6">${esc([o.area ? o.area + ' м²' : '', o.rooms ? o.rooms + ' өрөө' : ''].filter(Boolean).join(' · '))}</span><br><button data-open="${esc(o.id)}">Дэлгэрэнгүй</button> <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener" style="color:#c9a45c;margin-left:6px">Google Maps ›</a>`);
+    m.bindPopup(() => `<div class="mpop">${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : ''}<div><span class="p">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? ' / сар' : ''}</span><span class="t">${esc(ttl(o))}</span><span class="s">${esc(addrOf(o))}</span><button data-open="${esc(o.id)}">Дэлгэрэнгүй</button></div></div>`, { maxWidth: 260 });
     cluster.addLayer(m);
   }
   map.addLayer(cluster);
-  setTimeout(() => map.invalidateSize(), 50);
-  if (pts.length && pts.length < ALL.length) map.fitBounds(cluster.getBounds(), { padding: [30, 30], maxZoom: 15 });
+  $('#mN').textContent = nf.format(VIEW.length);
+  $('#mNo').textContent = VIEW.length - pts.length ? ` · ${nf.format(VIEW.length - pts.length)} нь байршилгүй` : '';
+  $('#mQ').value = S.q;
+  document.querySelectorAll('#mDeal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.deal));
+  setTimeout(() => map.invalidateSize(), 60);
+  if (pts.length && pts.length < ALL.length) map.fitBounds(cluster.getBounds(), { padding: [70, 70], maxZoom: 15 });
 }
+function openMap() { S.map = true; $('#mapFs').hidden = false; document.body.classList.add('mapopen'); drawMap(); }
+function closeMap() { S.map = false; $('#mapFs').hidden = true; document.body.classList.remove('mapopen'); syncUI(); }
+$('#mBack').onclick = closeMap;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.map && !document.querySelector('dialog[open]')) closeMap(); });
+let mt; $('#mQ').addEventListener('input', () => { clearTimeout(mt); mt = setTimeout(() => { S.q = $('#mQ').value; $('#q').value = S.q; apply(); }, 250); });
+$('#mDeal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.deal = b.dataset.v; syncUI(); apply(); });
 $('#map').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openListing(b.dataset.open); });
 let dmap = null;
 async function showLoc(o) {
@@ -469,7 +482,7 @@ $('#fSort').addEventListener('change', () => { S.sort = $('#fSort').value; apply
 [['pMin', 'pmin'], ['pMax', 'pmax'], ['aMin', 'amin'], ['aMax', 'amax'], ['fSince', 'since']].forEach(([id, k]) => $('#' + id).addEventListener('change', () => { S[k] = $('#' + id).value; apply(); }));
 const tg = (k, ex) => () => { S[k] = !S[k]; if (S[k]) ex.forEach(x => S[x] = false); syncUI(); apply(); };
 $('#bMine').onclick = tg('mine', ['fav', 'hid']); $('#bFav').onclick = tg('fav', ['mine', 'hid']); $('#bHid').onclick = tg('hid', ['mine', 'fav']);
-$('#bMap').onclick = () => { S.map = !S.map; syncUI(); if (S.map) drawMap(); else $('#map').hidden = true; };
+$('#bMap').onclick = openMap;
 $('#bReset').onclick = () => { const m = S.map; S = S0(); S.map = m; syncUI(); apply(); };
 function showMore(open) { $('#fExtra').hidden = !open; $('#bMore').setAttribute('aria-expanded', open); }
 $('#bMore').onclick = () => showMore($('#fExtra').hidden);

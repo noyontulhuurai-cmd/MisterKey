@@ -71,7 +71,7 @@
         <p class="eyebrow">Mister Key · Танд зориулсан сонголт</p>
         <h2 id="sTitle">Сонгосон зарууд</h2>
         <p class="mut" id="sSub"></p>
-        <div class="scta"><a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох · 9999-1067</a><a class="btn ghost pill" href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><svg class="i"><use href="#fb"/></svg>Facebook</a><a class="btn ghost pill" href="./">Бүх зар үзэх</a></div>
+        <div class="scta"><a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох · 9999-1067</a><button class="btn ghost pill" type="button" id="ctOpen">Mister Key-тэй холбогдох</button></div>
       </div>
       <div class="fcard" id="fcard">
         <div class="frow1">
@@ -103,8 +103,8 @@
       </div>
 
       <div class="lhead"><h2 id="lTitle">Листингүүд</h2><p class="count" id="count" aria-live="polite"></p></div>
-      <div class="map" id="map" hidden></div>
       <div class="grid" id="grid"></div>
+      <p class="sfoot" id="sFoot" hidden>Та бусад үл хөдлөх хөрөнгийн мэдээлэл авахыг хүсвэл <a href="tel:99991067">99991067</a> дугаарт холбогдоорой. Баярлалаа.</p>
       <div class="more"><button class="btn gold pill" id="more" hidden>Дараагийн 24 зарыг үзэх</button><p class="shown" id="shown"></p></div>
     </div>
   </section>
@@ -118,6 +118,27 @@
   </footer>
 </div>
 
+<div class="mapfs" id="mapFs" hidden>
+  <div class="mtop">
+    <button class="mbtn" type="button" id="mBack">← Жагсаалт</button>
+    <label class="msearch"><span>⌕</span><input id="mQ" type="search" placeholder="Нэр, хаяг, өрөөгөөр хайх" autocomplete="off"></label>
+    <div class="mseg" id="mDeal"><button type="button" data-v="">Бүгд</button><button type="button" data-v="0">Худалдах</button><button type="button" data-v="1">Түрээс</button></div>
+    <span class="mcount"><i></i><b id="mN">0</b> зар<span id="mNo"></span></span>
+  </div>
+  <div class="map" id="map"></div>
+</div>
+<dialog id="ctDlg" aria-label="Холбоо барих"><div class="dwrap aiw ct"><button class="x" data-close>✕</button>
+  <p class="eyebrow">Холбоо барих</p><h2>MISTER KEY · З. Амгалан</h2>
+  <p class="mut">Үзлэг товлох, үнэ тохиролцох, нэмэлт мэдээлэл авахаар холбогдоорой.</p>
+  <div class="ctl">
+    <a href="tel:99991067"><b>Залгах</b><span>9999-1067</span></a>
+    <a href="sms:99991067"><b>SMS бичих</b><span>9999-1067</span></a>
+    <a href="https://facebook.com/amga.zorig" target="_blank" rel="noopener"><b>Facebook</b><span>facebook.com/amga.zorig</span></a>
+    <a href="https://www.facebook.com/profile.php?id=61590924908928" target="_blank" rel="noopener"><b>Mister Key пэйж</b><span>Facebook пэйж</span></a>
+    <a href="https://instagram.com/misterkey.mn" target="_blank" rel="noopener"><b>Instagram</b><span>@misterkey.mn</span></a>
+  </div>
+  <p class="sfoot">Та бусад үл хөдлөх хөрөнгийн мэдээлэл авахыг хүсвэл <a href="tel:99991067">99991067</a> дугаарт холбогдоорой. Баярлалаа.</p>
+</div></dialog>
 <dialog id="dlg" aria-label="Зарын дэлгэрэнгүй"><div class="dwrap" id="dWrap"></div></dialog>
 <dialog id="cmpDlg" aria-label="Харьцуулах"><div class="dwrap"><button class="x" data-close>✕</button><div class="cmpbody" id="cmpBody"></div></div></dialog>
 <dialog id="aiDlg" aria-label="Ухаалаг хайлт"><div class="dwrap aiw"><button class="x" data-close>✕</button>
@@ -132,7 +153,7 @@
   <div class="colList" id="colList"></div>
   <label class="fl2">Холбоос<input id="colUrl" type="text" readonly></label>
   <div class="cta2"><button class="btn gold pill" type="button" id="colCopy"><svg class="i"><use href="#link"/></svg>Хуулах</button><button class="btn ghost pill" type="button" id="colShare">Хуваалцах</button><a class="btn ghost pill" id="colGo" target="_blank" rel="noopener">Нээж харах</a></div>
-  <p class="note">Харилцагч энэ холбоосоор ороход зөвхөн эдгээр зар харагдана. Агентын мэдээлэл харагдахгүй, холбоо барих нь таны утас.</p>
+  <p class="note">Харилцагчийн хуудсан дээр: «Та бусад үл хөдлөх хөрөнгийн мэдээлэл авахыг хүсвэл 99991067 дугаарт холбогдоорой. Баярлалаа.»</p>
 </div></dialog>
 <div class="cmpbar" id="cmpBar" hidden><span id="cmpTxt"></span><button class="btn gold pill sm" type="button" id="cmpOpen">Харьцуулах</button><button class="link" type="button" id="cmpClear">Цэвэрлэх</button></div>
 <button class="fab" type="button" id="fab" aria-label="Ухаалаг хайлт">✦</button>
