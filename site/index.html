@@ -102,6 +102,7 @@
         </div>
       </div>
 
+      <div class="report" id="report" hidden></div>
       <div class="pstat" id="pStat" hidden>
         <div class="psh"><div><p class="eyebrow" id="psEy">м²-ийн үнэ</p><h3 id="psTitle"></h3></div><span class="mut" id="psN"></span></div>
         <div class="psb">
@@ -160,6 +161,8 @@
 <div class="colbar" id="colBar" hidden><svg class="i"><use href="#link"/></svg><span id="colTxt"></span><button class="btn gold pill sm" type="button" id="colOpen">Холбоос үүсгэх</button><button class="link" type="button" id="colClear">Цэвэрлэх</button></div>
 <dialog id="colDlg" aria-label="Холбоос үүсгэх"><div class="dwrap aiw"><button class="x" data-close>✕</button>
   <p class="eyebrow">Холбоос үүсгэх · 25 хүртэл зар</p><h2>Харилцагчид илгээх холбоос</h2>
+  <div class="cmode" id="colMode"><button type="button" data-m="s" aria-pressed="true">Зарын холбоос</button><button type="button" data-m="r" aria-pressed="false">📊 Үнийн судалгаа (3–10 зар)</button></div>
+  <p class="note" id="colWarn"></p>
   <label class="fl2">Гарчиг (заавал биш)<input id="colName" type="text" maxlength="60" placeholder="Жишээ: Бат-Эрдэнэ гуайд — Зайсан 3 өрөө"></label>
   <div class="colList" id="colList"></div>
   <label class="fl2">Холбоос<input id="colUrl" type="text" readonly></label>

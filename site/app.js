@@ -32,9 +32,11 @@ const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_h
 const COL_MAX = 25;
 // Харилцагчид илгээсэн холбоос: ?s=КОД,КОД&t=гарчиг
 const QP = new URLSearchParams(location.search);
-const SHARE = (QP.get('s') || '').split(',').map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9]{7}$/.test(x)).slice(0, COL_MAX);
+const IS_REPORT = !!QP.get('r');
+const SHARE = (QP.get('s') || QP.get('r') || '').split(',').map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9]{7}$/.test(x)).slice(0, COL_MAX);
 const SHARE_T = (QP.get('t') || '').slice(0, 60);
 if (SHARE.length) document.body.classList.add('shared');
+if (IS_REPORT && SHARE.length) document.body.classList.add('report');
 let AGENTS = null;
 const loadAgents = async () => { if (AGENTS) return AGENTS; try { AGENTS = await (await fetch('data/agents.json')).json(); } catch { AGENTS = {}; } return AGENTS; };
 const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', zones: [] });
@@ -82,9 +84,10 @@ async function load(force) {
   if (SHARE.length) {
     const L = SHARE.map(id => byId.get(id)).filter(Boolean);
     $('#shead').hidden = false; $('#sFoot').hidden = false; document.querySelector('.logo').removeAttribute('href');
-    $('#sTitle').textContent = SHARE_T || 'Танд зориулсан сонголт';
+    $('#sTitle').textContent = SHARE_T || (IS_REPORT ? 'Үнийн судалгаа' : 'Танд зориулсан сонголт');
+    if (IS_REPORT) { document.querySelector('#shead .eyebrow').textContent = 'Үнийн судалгаа · харьцуулсан зарууд'; renderReport(L); }
     $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар надад хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
-    document.title = (SHARE_T || 'Танд зориулсан сонголт') + ' — Mister Key';
+    document.title = (SHARE_T || (IS_REPORT ? 'Үнийн судалгаа' : 'Танд зориулсан сонголт')) + ' — Mister Key';
     const l = $('#landing'); if (l) l.remove();
   }
   syncUI(); apply();
@@ -159,7 +162,7 @@ function apply() {
   const since = S.date === 'since' && S.since ? new Date(S.since).getTime() / 1000 : 0;
   const maxDays = ['7', '30', '90'].includes(S.date) ? +S.date : Infinity;
   const cats = new Set(S.cats), floors = new Set(S.floors), cities = new Set(S.cities), rooms = new Set(S.rooms), zones = new Set(S.zones);
-  if (SHARE.length) { VIEW = SHARE.map(id => byId.get(id)).filter(Boolean); shown = 0; $('#grid').innerHTML = ''; more(); $('#count').textContent = ''; return; }
+  if (SHARE.length) { VIEW = SHARE.map(id => byId.get(id)).filter(Boolean); shown = 0; $('#grid').innerHTML = ''; more(); $('#count').textContent = ''; if (IS_REPORT) $('#lTitle').textContent = 'Зарууд'; return; }
   VIEW = ALL.filter(o => (S.hid ? hidden.has(o.id) : !hidden.has(o.id))
     && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
     && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act) && (S.ex === '' || (S.ex === '1') === !!o.ex)
@@ -187,6 +190,50 @@ const ttl = o => {
 const addrOf = o => [o.complex, o.zone, o.city ? o.city + (o.ub ? ' дүүрэг' : '') : '', o.ub ? '' : o.prov].filter(Boolean).join(', ');
 const fl = o => o.floor ? (o.floors && o.floor !== o.floors ? `${o.floor}/${o.floors} давхарт` : `${o.floor} давхарт`) : '';
 // Сонгосон дүүрэг/хорооны м²-ийн үнэ: доод (10%), дунд (медиан), дээд (90%)
+// ---- Үнийн судалгаа (харилцагчид илгээх тайлан) ----
+function renderReport(all) {
+  const box = $('#report'); if (!all.length) return;
+  const sale = all.filter(o => !o.rent), rentL = all.filter(o => o.rent);
+  const isRent = rentL.length > sale.length, L = isRent ? rentL : sale;
+  const qt = (arr, p) => { if (!arr.length) return 0; const v = arr.slice().sort((a, b) => a - b), i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
+  const fm = v => isRent ? money(v) : money(v);
+  const fpp = v => isRent ? nf.format(Math.round(v / 1000) * 1000) + ' ₮' : (v / 1e6).toLocaleString('mn-MN', { maximumFractionDigits: 2 }) + ' сая ₮';
+  const A = L.filter(o => o.area > 0 && o.price > 0), pp = A.map(o => o.price / o.area), prices = L.filter(o => o.price > 0).map(o => o.price);
+  const mid = qt(pp, .5), lo = Math.min(...pp), hi = Math.max(...pp), mx = hi || 1;
+  const areas = A.map(o => o.area);
+  const label = o => esc(o.complex || [o.city, o.zone].filter(Boolean).join(', ') || o.tname);
+  const idx = new Map(all.map((o, i) => [o.id, i + 1]));
+  const sorted = A.slice().sort((a, b) => a.price / a.area - b.price / b.area);
+  const d = new Date(META.updated);
+  box.innerHTML = `
+  <div class="rbox">
+    <h3>Дүгнэлт</h3>
+    <div class="rsum">
+      <div><span>Харьцуулсан зар</span><b>${L.length}</b><small>${isRent ? 'түрээсийн' : 'худалдаалж буй'} зар</small></div>
+      <div><span>Үнийн хүрээ${isRent ? ' (сард)' : ''}</span><b>${prices.length ? fm(Math.min(...prices)) : '—'}</b><small>— ${prices.length ? fm(Math.max(...prices)) : ''}</small></div>
+      <div class="k"><span>м²-ийн дундаж (медиан)</span><b>${pp.length ? fpp(mid) : '—'}</b><small>${pp.length ? `${fpp(lo)} — ${fpp(hi)}` : ''}</small></div>
+      <div><span>Талбай</span><b>${areas.length ? Math.round(Math.min(...areas)) + '–' + Math.round(Math.max(...areas)) + ' м²' : '—'}</b><small>${areas.length ? 'медиан ' + Math.round(qt(areas, .5)) + ' м²' : ''}</small></div>
+    </div>
+  </div>
+  ${A.length >= 2 ? `<div class="rbox">
+    <h3>м²-ийн үнийн харьцуулалт${isRent ? ' (сард)' : ''}</h3>
+    <div class="rbars">${sorted.map(o => { const v = o.price / o.area, cls = v <= qt(pp, .25) ? 'lo' : v >= qt(pp, .75) ? 'hi' : ''; return `<div class="rbar ${cls}" data-open="${esc(o.id)}"><span class="l"><b>#${idx.get(o.id)}</b>${label(o)} · ${o.area} м²</span><span class="tr"><span class="fl" style="display:block;width:${(v / mx * 100).toFixed(1)}%"></span><span class="md" style="left:${(mid / mx * 100).toFixed(1)}%"></span></span><span class="v">${fpp(v)}</span></div>`; }).join('')}</div>
+    <div class="rleg"><span><i style="background:#3fb27f"></i>Хямд хэсэг</span><span><i style="background:#c9a45c"></i>Дундаж</span><span><i style="background:#d6533f"></i>Үнэтэй хэсэг</span><span><i style="background:#fff;width:2px"></i>Медиан ${fpp(mid)}</span></div>
+  </div>` : ''}
+  <div class="rbox">
+    <h3>Харьцуулсан хүснэгт</h3>
+    <div class="scrollx"><table class="rtab"><thead><tr><th>#</th><th></th><th class="t">Байршил</th><th>Талбай</th><th>Өрөө</th><th>Давхар</th><th>Он</th><th>Үнэ</th><th>м² үнэ</th><th>Медианаас</th></tr></thead><tbody>
+    ${all.map((o, i) => { const v = o.area > 0 && o.price > 0 && !!o.rent === isRent ? o.price / o.area : 0, dv = v && mid ? Math.round((v / mid - 1) * 100) : null;
+      return `<tr data-open="${esc(o.id)}"><td class="n">${i + 1}</td><td>${o.img ? `<img src="${IMG(esc(o.img))}" alt="" loading="lazy">` : ''}</td><td class="t">${label(o)}<br><span class="note">${esc([o.zone, o.city].filter(Boolean).join(', '))}${o.rent ? ' · түрээс' : ''}${o.act ? '' : ' · ' + esc(o.stTxt || 'идэвхгүй')}</span></td><td>${o.area ? o.area + ' м²' : '—'}</td><td>${o.rooms || '—'}</td><td>${o.floor ? o.floor + (o.floors ? '/' + o.floors : '') : '—'}</td><td>${o.year || '—'}</td><td class="n">${o.price ? money(o.price) + (o.rent ? '/сар' : '') : '—'}</td><td>${v ? fpp(v) : '—'}</td><td class="${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${dv == null ? '—' : (dv > 0 ? '+' : '') + dv + '%'}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <p class="note">${isRent && sale.length ? 'Худалдааны зарууд м²-ийн тооцоонд ороогүй. ' : !isRent && rentL.length ? 'Түрээсийн зарууд м²-ийн тооцоонд ороогүй. ' : ''}Эх сурвалж: remax.mn-ийн зарууд, ${d.toLocaleDateString('mn-MN')}-ний байдлаар. Зарын үнэ нь санал болгож буй үнэ бөгөөд эцсийн гүйлгээний үнээс зөрж болно.</p>
+    <div class="ract"><button class="btn gold pill" type="button" id="rPrint">PDF болгох / Хэвлэх</button></div>
+  </div>`;
+  box.hidden = false;
+  $('#rPrint').onclick = () => window.print();
+  box.addEventListener('click', e => { const r = e.target.closest('[data-open]'); if (r) openListing(r.dataset.open); });
+}
+
 function priceStats() {
   const box = $('#pStat');
   if (SHARE.length || (!S.cities.length && !S.zones.length)) { box.hidden = true; return; }
@@ -275,20 +322,26 @@ function colBar() {
   $('#colBar').hidden = !n || SHARE.length > 0;
   $('#colTxt').textContent = `Холбоос: ${n}/${COL_MAX} зар`;
 }
-const colLink = () => { const t = $('#colName').value.trim(); return location.origin + location.pathname + '?s=' + [...col].filter(id => byId.has(id)).join(',') + (t ? '&t=' + encodeURIComponent(t) : ''); };
+let colMode = 's';
+const colLink = () => { const t = $('#colName').value.trim(); return location.origin + location.pathname + '?' + colMode + '=' + [...col].filter(id => byId.has(id)).join(',') + (t ? '&t=' + encodeURIComponent(t) : ''); };
 function colRender() {
   const L = [...col].map(id => byId.get(id)).filter(Boolean);
   $('#colList').innerHTML = L.map(o => `<div>${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : '<span class="ni"></span>'}<p style="margin:0"><b>${esc(ttl(o))}</b><span>${o.price ? money(o.price) + (o.rent ? ' / сар' : '') : ''}</span></p><button type="button" data-rmcol="${esc(o.id)}" aria-label="Хасах">✕</button></div>`).join('') || '<p class="note">Зар сонгоогүй байна.</p>';
   const url = colLink(); $('#colUrl').value = url; $('#colGo').href = url;
+  const n = L.length, bad = colMode === 'r' && (n < 3 || n > 10);
+  $('#colWarn').textContent = bad ? `Үнийн судалгаанд 3–10 зар сонгоно уу (одоо ${n}).` : '';
+  ['colCopy', 'colShare'].forEach(id => $('#' + id).disabled = bad); $('#colGo').style.pointerEvents = bad ? 'none' : ''; $('#colGo').style.opacity = bad ? .4 : '';
+  document.querySelectorAll('#colMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === colMode));
 }
+$('#colMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; colMode = b.dataset.m; colRender(); });
 $('#ctOpen').onclick = () => $('#ctDlg').showModal();
 $('#ctDlg').addEventListener('click', e => { if (e.target === $('#ctDlg') || e.target.closest('[data-close]')) $('#ctDlg').close(); });
 $('#colOpen').onclick = () => { colRender(); $('#colDlg').showModal(); };
 $('#colClear').onclick = () => { col.clear(); store.set('mk_col', []); document.querySelectorAll('[data-act="col"]').forEach(b => b.setAttribute('aria-pressed', false)); colBar(); };
-$('#colName').addEventListener('input', () => { const u = colLink(); $('#colUrl').value = u; $('#colGo').href = u; });
+$('#colName').addEventListener('input', () => colRender());
 $('#colList').addEventListener('click', e => { const b = e.target.closest('[data-rmcol]'); if (!b) return; act('col', b.dataset.rmcol); colRender(); if (!col.size) $('#colDlg').close(); });
 $('#colCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#colUrl').value); toast('Холбоос хуулагдлаа'); } catch { $('#colUrl').select(); document.execCommand('copy'); toast('Холбоос хуулагдлаа'); } };
-$('#colUrl').addEventListener('click', () => $('#colCopy').click());
+$('#colUrl').addEventListener('click', () => { if (!$('#colCopy').disabled) $('#colCopy').click(); });
 $('#colShare').onclick = async () => { const url = $('#colUrl').value; try { await navigator.clipboard.writeText(url); } catch { $('#colUrl').select(); try { document.execCommand('copy'); } catch {} } toast('Холбоос хуулагдлаа — илгээхэд бэлэн'); if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { try { await navigator.share({ title: 'Mister Key — сонгосон зарууд', text: $('#colName').value || 'Танд зориулсан үл хөдлөх хөрөнгийн сонголт', url }); } catch {} } };
 $('#colDlg').addEventListener('click', e => { if (e.target === $('#colDlg') || e.target.closest('[data-close]')) $('#colDlg').close(); });
 function cmpBar() {
