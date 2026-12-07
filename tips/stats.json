@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T08:56:50.693Z",
+ "updated": "2026-12-07T09:54:16.993Z",
  "posts": {
   "№001_2026-12-02": {
    "date": "2026-12-02",
@@ -62,6 +62,20 @@
    "day": 5,
    "cat": "ХУДАЛДАН АВАХ",
    "title": "Үзлэгт заавал авч явах зүйл",
+   "fb": {
+    "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
+   },
+   "ig": {
+    "likes": 0,
+    "comments": 0
+   },
+   "score": 0
+  },
+  "№006_2026-12-07": {
+   "date": "2026-12-07",
+   "day": 6,
+   "cat": "ХУУЛЬ, БИЧИГ БАРИМТ",
+   "title": "Гэрчилгээг 3 зүйлээр тулга",
    "fb": {
     "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
    },
