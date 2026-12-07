@@ -37,7 +37,7 @@ const SHARE_T = (QP.get('t') || '').slice(0, 60);
 if (SHARE.length) document.body.classList.add('shared');
 let AGENTS = null;
 const loadAgents = async () => { if (AGENTS) return AGENTS; try { AGENTS = await (await fetch('data/agents.json')).json(); } catch { AGENTS = {}; } return AGENTS; };
-const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', zones: [] });
+const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', zones: [] });
 let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
 const byId = new Map();
@@ -61,7 +61,8 @@ async function load(force) {
     o.cat = catOf(o.tname);
     o.ub = o.prov === 'Улаанбаатар';
     o.ppm = !o.rent && o.area > 10 && o.price > 0 && o.cat === 'apt' ? o.price / o.area : 0;
-    o.gone = o.gone || 0; o.act = !o.gone;
+    o.gone = o.gone || 0; o.act = !o.gone && ![167, 168, 169].includes(o.st);
+    o.stTxt = o.gone ? 'Жагсаалтаас хасагдсан' : ({ 167: 'Түрээслэгдсэн', 168: 'Тохиролцоо хийгдсэн', 169: 'Зарагдсан' })[o.st] || '';
     o.days = o.listed ? Math.max(0, Math.floor((now - o.listed) / 86400)) : 9999;
     o.fl = o.floor == null ? null : (o.floors && o.floor >= o.floors && o.floors >= 5 && o.cat === 'apt') ? 'ph' : o.floor >= 10 ? '10' : o.floor < 1 ? 'b' : String(o.floor);
     o.rm = o.rooms ? (o.rooms >= 5 ? '5' : String(o.rooms)) : null;
@@ -82,7 +83,7 @@ async function load(force) {
     const L = SHARE.map(id => byId.get(id)).filter(Boolean);
     $('#shead').hidden = false; $('#sFoot').hidden = false; document.querySelector('.logo').removeAttribute('href');
     $('#sTitle').textContent = SHARE_T || 'Танд зориулсан сонголт';
-    $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар Mister Key-д хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
+    $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар надад хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
     document.title = (SHARE_T || 'Танд зориулсан сонголт') + ' — Mister Key';
     const l = $('#landing'); if (l) l.remove();
   }
@@ -119,6 +120,7 @@ function buildChips() {
   const rc = cnt(o => o.rm);
   $('#cRooms').innerHTML = chipHTML('rooms', [['', 'Бүгд'], ...['1', '2', '3', '4', '5'].filter(v => rc[v]).map(v => [v, v === '5' ? '5+' : v, rc[v]])], true);
   const sc = cnt(o => o.act ? '1' : '0');
+  $('#cSt').innerHTML = chipHTML('st', [['', 'Бүгд'], ['1', 'Идэвхтэй', sc['1'] || 0], ['0', 'Идэвхгүй', sc['0'] || 0]]);
   const ec = cnt(o => o.act ? (o.ex ? '1' : '0') : null);
   $('#cEx').innerHTML = chipHTML('ex', [['', 'Бүгд'], ['1', 'Онцгой гэрээ', ec['1'] || 0], ['0', 'Энгийн гэрээ', ec['0'] || 0]]);
 }
@@ -148,7 +150,7 @@ function syncUI() {
   $('#bMine').setAttribute('aria-pressed', S.mine); $('#bFav').setAttribute('aria-pressed', S.fav); $('#bHid').setAttribute('aria-pressed', S.hid); $('#bMap').setAttribute('aria-pressed', S.map);
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size;
   cmpBar(); colBar();
-  if (S.ex || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax) showMore(true);
+  if (S.st || S.ex || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax) showMore(true);
 }
 
 function apply() {
@@ -160,7 +162,7 @@ function apply() {
   if (SHARE.length) { VIEW = SHARE.map(id => byId.get(id)).filter(Boolean); shown = 0; $('#grid').innerHTML = ''; more(); $('#count').textContent = ''; return; }
   VIEW = ALL.filter(o => (S.hid ? hidden.has(o.id) : !hidden.has(o.id))
     && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
-    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && o.act && (S.ex === '' || (S.ex === '1') === !!o.ex)
+    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act) && (S.ex === '' || (S.ex === '1') === !!o.ex)
     && o.days <= maxDays && (!since || o.listed >= since)
     && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax))
     && (!S.mine || o.mine) && (!S.fav || favs.has(o.id))
@@ -187,9 +189,9 @@ function card(o) {
   const sz = [o.area ? `${o.area} м²` : '', fl(o)].filter(Boolean).join(' · ');
   const isH = hidden.has(o.id);
   return `<article class="card${o.mine ? ' mine' : ''}${isH ? ' hidden-card' : ''}${o.act ? '' : ' gone'}" data-id="${esc(o.id)}" tabindex="0">
-  <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">${WM}` : '<div class="none"><svg><use href="#key"/></svg></div>'}
-    <div class="badges">${o.act ? '' : '<span class="bd off">Идэвхгүй</span>'}${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.ex ? '<span class="bd exc">Онцгой</span>' : ''}</div>
-    ${o.mine && o.act ? '<span class="bd vip">✦ MISTER KEY</span>' : ''}
+  <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">` : '<div class="none"><svg><use href="#key"/></svg></div>'}
+    <div class="badges">${o.act ? '' : `<span class="bd off">${esc(o.stTxt || 'Идэвхгүй')}</span>`}${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.ex ? '<span class="bd exc">Онцгой</span>' : ''}</div>
+    ${o.mine && o.act ? '<span class="bd vip">✦ VIP</span>' : ''}
     <div class="side">
       <button type="button" data-act="fav" aria-pressed="${favs.has(o.id)}" aria-label="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button type="button" data-act="cmp" aria-pressed="${cmp.has(o.id)}" aria-label="Харьцуулахад нэмэх" title="Харьцуулах">+</button>
@@ -291,7 +293,7 @@ async function openListing(id, tab = 'info') {
   const extra = [['Төрөл', o.tname], ['Унтлагын өрөө', d.b], ['Ариун цэврийн өрөө', d.w], ['Ашиглалтад орсон', o.year], ['Хотхон', o.complex]].filter(x => x[1]);
   $('#dWrap').innerHTML = `<button class="x" data-close aria-label="Хаах">✕</button>
   <div class="dhead">
-    <div class="crumb">${o.act ? '' : 'Идэвхгүй · '}${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)} · ${esc(o.city)}${o.ex ? ' · <b>Онцгой гэрээ</b>' : ''}</div>
+    <div class="crumb">${o.act ? '' : `${esc(o.stTxt || 'Идэвхгүй')} · `}${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)} · ${esc(o.city)}${o.ex ? ' · <b>Онцгой гэрээ</b>' : ''}</div>
     <h2>${esc(ttl(o))}</h2>
     <div class="addr">${esc(addr)}</div>
     <div class="idl">${SHARE.length ? `ID: ${esc(o.id)}` : `MLS: ${esc(o.mls || o.id)}`} · Зарласан: ${ymd(o.listed)}</div>
@@ -313,7 +315,7 @@ async function openListing(id, tab = 'info') {
     <div class="dside">
       <div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? '<small> / сар</small>' : ''}</div>
       ${o.ppm ? `<div class="ppm">${nf.format(Math.round(o.ppm))} ₮/м²</div>` : ''}
-      ${o.act ? '' : `<div class="gonebox"><b>Идэвхгүй зар</b> — ${ymd(o.gone)}-нд жагсаалтаас хасагдсан (зарагдсан, түрээслэгдсэн эсвэл хугацаа дууссан байж болно). Ижил төстэй сонголт авахаар залгаарай.</div>`}
+      ${o.act ? '' : `<div class="gonebox"><b>${esc(o.stTxt || 'Идэвхгүй')}</b> — ${o.gone ? `${ymd(o.gone)}-нд жагсаалтаас хасагдсан. ` : ''}Энэ зар идэвхгүй байна. Ижил төстэй сонголт авахаар залгаарай.</div>`}
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a>
       ${SHARE.length ? '' : '<div class="agent" id="agBox"><span class="lbl">Зар оруулсан агент</span><span class="ni"></span><div class="ao">Ачаалж байна…</div></div>'}
       <div class="boxes"><div>Талбай<b>${o.area ? o.area + ' м²' : '—'}</b></div><div>Давхар<b>${fl(o) || '—'}</b></div><div>Бүтэц<b>${o.rooms ? o.rooms + ' өрөө' : '—'}</b></div></div>

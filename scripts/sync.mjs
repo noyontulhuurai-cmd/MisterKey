@@ -10,7 +10,7 @@ const FILTER = 'content/IsFindable eq true and content/IsViewable eq true and co
 const FIELDS = ['MLSID', 'AgentId', 'TransactionTypeUID', 'PropertyTypeUID', 'ListingPrice', 'ListingPriceEuro',
   'ListingCurrency', 'RentalPriceGranularityUID', 'TotalArea', 'LotSize2', 'TotalNumOfRooms', 'NumberOfBedrooms',
   'NumberOfBathrooms', 'FloorLevelNumber', 'NumberOfFloors', 'Province', 'City', 'LocalZone', 'StreetName',
-  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location', 'ListingFeatures', 'ContractTypeUID'];
+  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location', 'ListingFeatures', 'ContractTypeUID', 'ListingStatusUID'];
 const OUT = 'site/data';
 const BUCKETS = 256;
 const HEADERS = {
@@ -143,7 +143,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
+      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, c.ListingStatusUID || 160, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
@@ -151,7 +151,7 @@ export function transform(list, lk) {
   return { types, rows, details };
 }
 
-const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls'];
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls', 'st'];
 const GONE = COLS.indexOf('gone');
 const KEEP_DAYS = 180; // идэвхгүй болсон зарыг хэдэн хоног хадгалах
 const PREV_URL = process.env.PREV_URL || 'https://noyontulhuurai-cmd.github.io/MisterKey/data/';

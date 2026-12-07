@@ -324,3 +324,11 @@ body.mapopen{overflow:hidden}
 .maplibregl-ctrl-group{background:rgba(11,14,19,.85)!important;border:1px solid rgba(255,255,255,.12)}
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1)}
 .maplibregl-ctrl-attrib{background:rgba(11,14,19,.7)!important;color:#777}.maplibregl-ctrl-attrib a{color:#999}
+
+/* нэр зөвхөн толгой ба холбоо барих хэсэгт */
+.logo{display:inline-flex;align-items:center;gap:8px}
+.logo .lk{width:30px;height:30px;color:var(--gold)}
+body:not(.shared) .logo .lt{display:none}
+body.shared .logo .lk{display:none}
+.ihero{padding:90px 0 36px}
+body.shared .ihero{padding:40px 0 0}
