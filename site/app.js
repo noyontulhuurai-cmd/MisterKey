@@ -85,7 +85,7 @@ async function load(force) {
     const L = SHARE.map(id => byId.get(id)).filter(Boolean);
     $('#shead').hidden = false; $('#sFoot').hidden = false; document.querySelector('.logo').removeAttribute('href');
     $('#sTitle').textContent = SHARE_T || (IS_REPORT ? 'Үнийн судалгаа' : 'Танд зориулсан сонголт');
-    if (IS_REPORT) { document.querySelector('#shead .eyebrow').textContent = 'Үнийн судалгаа · харьцуулсан зарууд'; renderReport(L); }
+    if (IS_REPORT) { document.querySelector('#shead .eyebrow').hidden = true; renderReport(L); }
     $('#sSub').textContent = L.length ? `${L.length} зар · Үзлэг, нэмэлт мэдээлэл авахаар надад хандаарай.` : 'Энэ холбоосны зарууд олдсонгүй. Шинэ сонголт авахаар залгаарай.';
     document.title = (SHARE_T || (IS_REPORT ? 'Үнийн судалгаа' : 'Танд зориулсан сонголт')) + ' — Mister Key';
     const l = $('#landing'); if (l) l.remove();
@@ -210,15 +210,13 @@ function renderReport(all) {
     <h3>Дүгнэлт</h3>
     <div class="rsum">
       <div><span>Харьцуулсан зар</span><b>${L.length}</b><small>${isRent ? 'түрээсийн' : 'худалдаалж буй'} зар</small></div>
-      <div><span>Үнийн хүрээ${isRent ? ' (сард)' : ''}</span><b>${prices.length ? fm(Math.min(...prices)) : '—'}</b><small>— ${prices.length ? fm(Math.max(...prices)) : ''}</small></div>
-      <div class="k"><span>м²-ийн дундаж (медиан)</span><b>${pp.length ? fpp(mid) : '—'}</b><small>${pp.length ? `${fpp(lo)} — ${fpp(hi)}` : ''}</small></div>
-      <div><span>Талбай</span><b>${areas.length ? Math.round(Math.min(...areas)) + '–' + Math.round(Math.max(...areas)) + ' м²' : '—'}</b><small>${areas.length ? 'медиан ' + Math.round(qt(areas, .5)) + ' м²' : ''}</small></div>
+      <div class="k"><span>м²-ийн дундаж үнэ${isRent ? ' (сард)' : ''}</span><b>${pp.length ? fpp(mid) : '—'}</b><small>${pp.length ? `хамгийн хямд ${fpp(lo)} · хамгийн үнэтэй ${fpp(hi)}` : ''}</small></div>
     </div>
   </div>
   ${A.length >= 2 ? `<div class="rbox">
     <h3>м²-ийн үнийн харьцуулалт${isRent ? ' (сард)' : ''}</h3>
-    <div class="rbars">${sorted.map(o => { const v = o.price / o.area, cls = v <= qt(pp, .25) ? 'lo' : v >= qt(pp, .75) ? 'hi' : ''; return `<div class="rbar ${cls}" data-open="${esc(o.id)}"><span class="l"><b>#${idx.get(o.id)}</b>${label(o)} · ${o.area} м²</span><span class="tr"><span class="fl" style="display:block;width:${(v / mx * 100).toFixed(1)}%"></span><span class="md" style="left:${(mid / mx * 100).toFixed(1)}%"></span></span><span class="v">${fpp(v)}</span></div>`; }).join('')}</div>
-    <div class="rleg"><span><i style="background:#3fb27f"></i>Хямд хэсэг</span><span><i style="background:#c9a45c"></i>Дундаж</span><span><i style="background:#d6533f"></i>Үнэтэй хэсэг</span><span><i style="background:#fff;width:2px"></i>Медиан ${fpp(mid)}</span></div>
+    <div class="rbars"><div class="rbar mh"><span class="l"></span><span class="tr"><span class="mlab" style="left:${(mid / mx * 100).toFixed(1)}%">Дундаж ${fpp(mid)}</span></span><span class="v"></span></div>${sorted.map(o => { const v = o.price / o.area, cls = v <= qt(pp, .25) ? 'lo' : v >= qt(pp, .75) ? 'hi' : ''; return `<div class="rbar ${cls}" data-open="${esc(o.id)}"><span class="l"><b>#${idx.get(o.id)}</b>${label(o)} · ${o.area} м²</span><span class="tr"><span class="fl" style="display:block;width:${(v / mx * 100).toFixed(1)}%"></span><span class="md" style="left:${(mid / mx * 100).toFixed(1)}%"></span></span><span class="v">${fpp(v)}</span></div>`; }).join('')}</div>
+    <div class="rleg"><span><i style="background:#3fb27f"></i>Хямд хэсэг</span><span><i style="background:#c9a45c"></i>Дундаж</span><span><i style="background:#d6533f"></i>Үнэтэй хэсэг</span><span><i style="background:#fff;width:2px"></i>Дундаж (медиан) ${fpp(mid)}</span></div>
   </div>` : ''}
   <div class="rbox">
     <h3>Харьцуулсан хүснэгт</h3>
