@@ -226,7 +226,8 @@ function renderReport(all) {
     ${all.map((o, i) => { const v = o.area > 0 && o.price > 0 && !!o.rent === isRent ? o.price / o.area : 0, dv = v && mid ? Math.round((v / mid - 1) * 100) : null;
       return `<tr data-open="${esc(o.id)}"><td class="n">${i + 1}</td><td>${o.img ? `<img src="${IMG(esc(o.img))}" alt="" loading="lazy">` : ''}</td><td class="t">${label(o)}<br><span class="note">${esc([o.zone, o.city].filter(Boolean).join(', '))}${o.rent ? ' · түрээс' : ''}${o.act ? '' : ' · ' + esc(o.stTxt || 'идэвхгүй')}</span></td><td>${o.area ? o.area + ' м²' : '—'}</td><td>${o.rooms || '—'}</td><td>${o.floor ? o.floor + (o.floors ? '/' + o.floors : '') : '—'}</td><td>${o.year || '—'}</td><td class="n">${o.price ? money(o.price) + (o.rent ? '/сар' : '') : '—'}</td><td>${v ? fpp(v) : '—'}</td><td class="${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${dv == null ? '—' : (dv > 0 ? '+' : '') + dv + '%'}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <p class="note">${isRent && sale.length ? 'Худалдааны зарууд м²-ийн тооцоонд ороогүй. ' : !isRent && rentL.length ? 'Түрээсийн зарууд м²-ийн тооцоонд ороогүй. ' : ''}Эх сурвалж: remax.mn-ийн зарууд, ${d.toLocaleDateString('mn-MN')}-ний байдлаар. Зарын үнэ нь санал болгож буй үнэ бөгөөд эцсийн гүйлгээний үнээс зөрж болно.</p>
+    <p class="note">${isRent && sale.length ? 'Худалдааны зарууд м²-ийн тооцоонд ороогүй. ' : !isRent && rentL.length ? 'Түрээсийн зарууд м²-ийн тооцоонд ороогүй. ' : ''}Эх сурвалж: remax.mn-ийн зарууд, ${d.toLocaleDateString('mn-MN')}-ний байдлаар. Зарын үнэ нь санал болгож буй үнэ юм.</p>
+    <p class="rwarn"><b>Анхааруулга:</b> Энэ дүн нь давхар, цонхны харах зүг, байрны засал, үлдээх тавилга, засвар зэргээс хамаарч өөр байж болно. Ихэнх тохиолдолд зарын үнээс 5–10%-иар буурч зарагддаг.</p>
     <div class="ract"><button class="btn gold pill" type="button" id="rPrint">PDF болгох / Хэвлэх</button></div>
   </div>`;
   box.hidden = false;

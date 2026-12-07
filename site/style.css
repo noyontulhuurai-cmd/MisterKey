@@ -405,3 +405,7 @@ body.report .lhead{display:flex!important}
   .rtab th,.rtab td{border-color:#ddd;color:#111}
   .rbar .tr{background:#eee}
 }
+
+.rwarn{margin:6px 0 14px;font-size:11.5px;line-height:1.55;color:#8a909b;border-left:2px solid var(--gold);padding-left:10px}
+.rwarn b{color:var(--ink);font-weight:700}
+@media print{.rwarn{color:#444;border-color:#8a6a1e}.rwarn b{color:#111}}
