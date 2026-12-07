@@ -332,3 +332,28 @@ body:not(.shared) .logo .lt{display:none}
 body.shared .logo .lk{display:none}
 .ihero{padding:90px 0 36px}
 body.shared .ihero{padding:40px 0 0}
+
+/* м²-ийн үнийн самбар */
+.pstat{border:1px solid var(--line2);border-radius:18px;background:linear-gradient(135deg,rgba(201,164,92,.07),rgba(255,255,255,.02));padding:20px;margin:-16px 0 32px}
+.psh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:14px}
+.psh h3{font-family:'Cormorant Garamond',serif;font-size:26px}
+.psh .mut{font-size:13px;color:var(--mut)}
+.psb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.psb div{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:2px;background:rgba(11,14,19,.5)}
+.psb div.mid{border-color:var(--gold);background:rgba(201,164,92,.08)}
+.psb span{font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.psb b{font-size:clamp(18px,2.4vw,26px);color:var(--gold);white-space:nowrap}
+.psb small{font-size:11px;color:#7d838e}
+@media(max-width:560px){.psb{grid-template-columns:minmax(0,1fr)}}
+.psbar{position:relative;height:6px;margin:16px 4px 4px;border-radius:6px;background:linear-gradient(90deg,#3b8f6a,#c9a45c,#d0533f)}
+.psbar i{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--gold);transform:translateX(-50%)}
+.psz{margin-top:14px}
+.psz summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:14px;padding:6px 0}
+.scrollx{overflow-x:auto}
+.psz table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.psz th,.psz td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.psz th:first-child,.psz td:first-child{text-align:left}
+.psz th{color:var(--mut);font-weight:600}
+.psz td.m{color:var(--gold);font-weight:700}
+.psz tr{cursor:pointer}.psz tbody tr:hover td{background:rgba(201,164,92,.06)}
+.pstat .note{margin:10px 0 0}

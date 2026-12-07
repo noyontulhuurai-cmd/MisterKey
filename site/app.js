@@ -173,6 +173,7 @@ function apply() {
   shown = 0; $('#grid').innerHTML = ''; more();
   $('#lTitle').textContent = S.hid ? 'Хассан зарууд' : S.fav ? 'Хадгалсан зарууд' : S.mine ? 'Миний зарууд' : 'Листингүүд';
   $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(META.nAct ?? ALL.length)} идэвхтэй`;
+  priceStats();
   if (S.map) drawMap();
   store.set('mk_s3', S);
 }
@@ -185,6 +186,41 @@ const ttl = o => {
 };
 const addrOf = o => [o.complex, o.zone, o.city ? o.city + (o.ub ? ' дүүрэг' : '') : '', o.ub ? '' : o.prov].filter(Boolean).join(', ');
 const fl = o => o.floor ? (o.floors && o.floor !== o.floors ? `${o.floor}/${o.floors} давхарт` : `${o.floor} давхарт`) : '';
+// Сонгосон дүүрэг/хорооны м²-ийн үнэ: доод (10%), дунд (медиан), дээд (90%)
+function priceStats() {
+  const box = $('#pStat');
+  if (SHARE.length || (!S.cities.length && !S.zones.length)) { box.hidden = true; return; }
+  const rent = S.deal === '1';
+  const cats = S.cats.length ? new Set(S.cats) : new Set(['apt']);
+  const pool = VIEW.filter(o => o.act && !!o.rent === rent && o.area >= 10 && o.price > 0 && cats.has(o.cat));
+  const pp = o => o.price / o.area;
+  const qt = (arr, p) => { if (!arr.length) return 0; const v = arr.slice().sort((a, b) => a - b), i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
+  const fmt = v => rent ? nf.format(Math.round(v / 1000) * 1000) + ' ₮' : (v / 1e6).toLocaleString('mn-MN', { maximumFractionDigits: 2 }) + ' сая ₮';
+  const where = S.zones.length ? S.zones.map(z => z.split('|')[1] + (S.cities.length > 1 ? ' (' + z.split('|')[0] + ')' : '')).join(', ')
+    : S.cities.map(c => c === '__rural' ? 'Орон нутаг' : c + ' дүүрэг').join(', ');
+  const catTxt = S.cats.length ? CATS.filter(c => cats.has(c[0])).map(c => c[1].toLowerCase()).join(', ') : 'орон сууц';
+  $('#psEy').textContent = rent ? 'Түрээсийн м²-ийн үнэ (сард)' : 'Худалдах м²-ийн үнэ';
+  $('#psTitle').textContent = where;
+  box.hidden = false;
+  if (pool.length < 3) {
+    ['psLo', 'psMid', 'psHi'].forEach(id => $('#' + id).textContent = '—');
+    $('#psN').textContent = ''; $('#psZ').hidden = true; $('#psRange').style.display = 'none';
+    $('#psNote').textContent = `Дүн гаргахад хангалттай зар алга (${catTxt}, 3-аас доош). Шүүлтүүрээ сулруулна уу.`; return;
+  }
+  const v = pool.map(pp), lo = qt(v, .1), mid = qt(v, .5), hi = qt(v, .9);
+  $('#psLo').textContent = fmt(lo); $('#psMid').textContent = fmt(mid); $('#psHi').textContent = fmt(hi);
+  $('#psN').textContent = `${nf.format(pool.length)} идэвхтэй зараар · ${catTxt}`;
+  $('#psRange').style.display = ''; $('#psRange').style.left = Math.max(0, Math.min(100, (mid - lo) / ((hi - lo) || 1) * 100)) + '%';
+  $('#psNote').textContent = `${rent ? 'Түрээс' : 'Худалдах'} · ${catTxt} · талбай 10 м²-ээс дээш зарууд. Үнийн шүүлтүүр, өрөө, давхар зэрэг таны сонголт тооцоонд орсон.`;
+  // хороо тус бүр (дүүрэг сонгосон, хороо сонгоогүй үед ч, сонгосон үед ч)
+  const g = {};
+  for (const o of pool) if (o.zone) { const k = o.city + '|' + o.zone; (g[k] = g[k] || []).push(pp(o)); }
+  const rows = Object.entries(g).filter(([, a]) => a.length >= 2).map(([k, a]) => ({ k, n: a.length, lo: qt(a, .1), mid: qt(a, .5), hi: qt(a, .9) })).sort((a, b) => b.mid - a.mid);
+  $('#psZ').hidden = rows.length < 2;
+  $('#psRows').innerHTML = rows.map(r => `<tr data-z="${esc(r.k)}"><td>${esc(r.k.split('|')[1])}${S.cities.length > 1 ? ' · ' + esc(r.k.split('|')[0]) : ''}</td><td>${r.n}</td><td>${fmt(r.lo)}</td><td class="m">${fmt(r.mid)}</td><td>${fmt(r.hi)}</td></tr>`).join('');
+}
+$('#psRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-z]'); if (!tr) return; S.zones = [tr.dataset.z]; syncUI(); apply(); });
+
 function card(o) {
   const sz = [o.area ? `${o.area} м²` : '', fl(o)].filter(Boolean).join(' · ');
   const isH = hidden.has(o.id);
