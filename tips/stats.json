@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T09:54:16.993Z",
+ "updated": "2026-12-08T11:54:45.231Z",
  "posts": {
   "№001_2026-12-02": {
    "date": "2026-12-02",
@@ -76,6 +76,20 @@
    "day": 6,
    "cat": "ХУУЛЬ, БИЧИГ БАРИМТ",
    "title": "Гэрчилгээг 3 зүйлээр тулга",
+   "fb": {
+    "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
+   },
+   "ig": {
+    "likes": 0,
+    "comments": 0
+   },
+   "score": 0
+  },
+  "№007_2026-12-08": {
+   "date": "2026-12-08",
+   "day": 7,
+   "cat": "САНХҮҮЖИЛТ",
+   "title": "Хүү 1%-иар буурвал 16 сая₮ хэмнэнэ",
    "fb": {
     "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
    },
