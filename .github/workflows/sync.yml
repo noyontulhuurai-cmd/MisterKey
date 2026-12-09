@@ -5,6 +5,11 @@ on:
     # Улаанбаатарын цагаар 06:00, 12:00, 18:00, 00:00 (UTC+8)
     - cron: '0 22,4,10,16 * * *'
   workflow_dispatch:
+    inputs:
+      ms_login:
+        description: 'To Do холбох (Microsoft нэвтрэлт)'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -28,6 +33,12 @@ jobs:
           node-version: 22
       - name: remax.mn-ээс зар татах
         run: node scripts/sync.mjs
+      - name: To Do хүсэлттэй тулгах
+        run: node scripts/todo.mjs
+        continue-on-error: true
+        env:
+          ENC_KEY: ${{ secrets.ENC_KEY }}
+          MS_LOGIN: ${{ inputs.ms_login }}
       - name: Cache хувилбар
         run: V="${GITHUB_SHA::7}-$(date +%s)"; sed -i "s/__V__/$V/g" site/index.html; echo "$V" > site/version.txt
       - uses: actions/configure-pages@v5
