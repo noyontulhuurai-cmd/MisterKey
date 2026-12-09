@@ -220,7 +220,7 @@ function renderReport(all) {
   ${A.length >= 2 ? `<div class="rbox">
     <h3>м²-ийн үнийн харьцуулалт${isRent ? ' (сард)' : ''}</h3>
     <div class="rbars"><div class="rbar mh"><span class="l"></span><span class="tr"><span class="mlab" style="left:${(mid / mx * 100).toFixed(1)}%">Дундаж ${fpp(mid)}</span></span><span class="v"></span></div>${sorted.map(o => { const v = o.price / o.area, cls = v <= qt(pp, .25) ? 'lo' : v >= qt(pp, .75) ? 'hi' : ''; return `<div class="rbar ${cls}" data-open="${esc(o.id)}"><span class="l"><b>#${idx.get(o.id)}</b>${label(o)} · ${o.area} м²</span><span class="tr"><span class="fl" style="display:block;width:${(v / mx * 100).toFixed(1)}%"></span><span class="md" style="left:${(mid / mx * 100).toFixed(1)}%"></span></span><span class="v">${fpp(v)}</span></div>`; }).join('')}</div>
-    <div class="rleg"><span><i style="background:#3fb27f"></i>Хямд хэсэг</span><span><i style="background:#c9a45c"></i>Дундаж</span><span><i style="background:#d6533f"></i>Үнэтэй хэсэг</span><span><i style="background:#fff;width:2px"></i>Дундаж (медиан) ${fpp(mid)}</span></div>
+    <div class="rleg"><span><i style="background:#3fb27f"></i>Хямд хэсэг</span><span><i style="background:#FFBF00"></i>Дундаж</span><span><i style="background:#d6533f"></i>Үнэтэй хэсэг</span><span><i style="background:#fff;width:2px"></i>Дундаж (медиан) ${fpp(mid)}</span></div>
   </div>` : ''}
   <div class="rbox">
     <h3>Харьцуулсан хүснэгт</h3>
@@ -509,19 +509,19 @@ async function goldStyle() {
   const ROAD = /road|highway|street|transport|bridge|tunnel|path|motorway|primary|secondary|trunk|minor|service/;
   for (const ly of st.layers) {
     const id = ly.id.toLowerCase(), p = ly.paint = ly.paint || {};
-    if (ly.type === 'background') p['background-color'] = '#0b0e13';
+    if (ly.type === 'background') p['background-color'] = '#0A0A0F';
     else if (ly.type === 'fill') p['fill-color'] = /water/.test(id) ? '#0c1118' : /building/.test(id) ? '#141922' : '#0e1218', p['fill-opacity'] = /building/.test(id) ? .7 : 1, delete p['fill-pattern'], delete p['fill-outline-color'];
     else if (ly.type === 'fill-extrusion') ly.layout = { ...(ly.layout || {}), visibility: 'none' };
     else if (ly.type === 'line') {
       if (/water|river|stream/.test(id)) p['line-color'] = '#141c26';
-      else if (/rail/.test(id)) p['line-color'] = 'rgba(201,164,92,.12)';
-      else if (ROAD.test(id)) p['line-color'] = /motorway|trunk|primary/.test(id) ? 'rgba(201,164,92,.75)' : /secondary|tertiary/.test(id) ? 'rgba(201,164,92,.5)' : 'rgba(201,164,92,.28)';
-      else p['line-color'] = 'rgba(201,164,92,.14)';
+      else if (/rail/.test(id)) p['line-color'] = 'rgba(255,191,0,.12)';
+      else if (ROAD.test(id)) p['line-color'] = /motorway|trunk|primary/.test(id) ? 'rgba(255,191,0,.75)' : /secondary|tertiary/.test(id) ? 'rgba(255,191,0,.5)' : 'rgba(255,191,0,.28)';
+      else p['line-color'] = 'rgba(255,191,0,.14)';
       delete p['line-pattern'];
     } else if (ly.type === 'symbol') {
       if (ly.layout?.['text-field']) ly.layout['text-field'] = ['coalesce', ['get', 'name:mn'], ['get', 'name']];
-      p['text-color'] = /city|town|capital/.test(id) ? '#d9b874' : '#8d8167';
-      p['text-halo-color'] = '#0b0e13'; p['text-halo-width'] = 1.4;
+      p['text-color'] = /city|town|capital/.test(id) ? '#FFD24D' : '#8d8167';
+      p['text-halo-color'] = '#0A0A0F'; p['text-halo-width'] = 1.4;
       if (/poi|shield|icon/.test(id)) ly.layout = { ...(ly.layout || {}), visibility: 'none' };
     }
   }
@@ -535,9 +535,9 @@ async function initMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   await new Promise(r => map.on('load', r));
   map.addSource('ls', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 15 });
-  map.addLayer({ id: 'cl', type: 'circle', source: 'ls', filter: ['has', 'point_count'], paint: { 'circle-color': 'rgba(201,164,92,.2)', 'circle-stroke-color': 'rgba(201,164,92,.6)', 'circle-stroke-width': 1, 'circle-radius': ['step', ['get', 'point_count'], 22, 10, 27, 50, 33, 200, 40] } });
+  map.addLayer({ id: 'cl', type: 'circle', source: 'ls', filter: ['has', 'point_count'], paint: { 'circle-color': 'rgba(255,191,0,.2)', 'circle-stroke-color': 'rgba(255,191,0,.6)', 'circle-stroke-width': 1, 'circle-radius': ['step', ['get', 'point_count'], 22, 10, 27, 50, 33, 200, 40] } });
   map.addLayer({ id: 'cn', type: 'symbol', source: 'ls', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold'] }, paint: { 'text-color': '#f1d9a3' } });
-  map.addLayer({ id: 'pr', type: 'circle', source: 'ls', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': 'rgba(201,164,92,.16)', 'circle-stroke-color': 'rgba(201,164,92,.55)', 'circle-stroke-width': 1, 'circle-radius': 20 } });
+  map.addLayer({ id: 'pr', type: 'circle', source: 'ls', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': 'rgba(255,191,0,.16)', 'circle-stroke-color': 'rgba(255,191,0,.55)', 'circle-stroke-width': 1, 'circle-radius': 20 } });
   map.addLayer({ id: 'pd', type: 'circle', source: 'ls', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#e2c27f', 'circle-radius': 4.5, 'circle-blur': .15 } });
   map.on('click', 'cl', async e => { const f = e.features[0]; const z = await map.getSource('ls').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z }); });
   map.on('click', 'pr', e => { const o = byId.get(e.features[0].properties.id); if (!o) return; if (popup) popup.remove(); popup = new maplibregl.Popup({ offset: 18, maxWidth: '260px' }).setLngLat(e.features[0].geometry.coordinates).setHTML(popHTML(o)).addTo(map); });
