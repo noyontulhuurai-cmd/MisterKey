@@ -613,7 +613,7 @@ const RQ_D = [['Хан-Уул', /^(худ|hud|khud|xud|ху|хануул|хан-
   ['Чингэлтэй', /^(чд|chd|чингэлтэй|chingeltei)$/], ['Баянгол', /^(бгд|bgd|баянгол|bayangol)$/], ['Сонгинохайрхан', /^(схд|shd|skhd|sxd|сонгинохайрхан|songinokhairkhan|songino)$/], ['Налайх', /^(нд|nd|налайх|nalaikh|nalaih)$/]];
 function parseReq(txt) {
   const s = S0(), got = []; s.st = '1';
-  let t = ' ' + txt.toLowerCase().replace(/\b\d{8}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/[,;:/]+/g, ' ').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-') + ' ';
+  let t = ' ' + txt.toLowerCase().replace(/\b\d{8,11}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/[,;:/]+/g, ' ').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-') + ' ';
   const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
   let m;
   if (take(/\s(rent|түрээс\S*|түр|tur|turees\S*|t[uü]r[eө]{0,2}s\S*)(?=\s)/)) { s.deal = '1'; got.push('Түрээслэх'); } else { s.deal = '0'; got.push('Худалдан авах'); take(/\s(sale|buy|авна|худалд\S*)(?=\s)/); }
@@ -630,11 +630,13 @@ function parseReq(txt) {
   if (!s.cats.length) s.cats = ['apt']; got.push(s.cats.map(c => CATS.find(x => x[0] === c)[1]).join('/'));
   if (take(/\s(↓|buursan|буурсан)(?=\s)/)) { s.drop = '1'; got.push('үнэ буурсан'); }
   // үнэ: тоо = сая (тэрбум: t/т/тэрбум). "100-200", "1.5-2 say", "300с", "1.2t"
-  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|сая|saya|s|с|сд|сая-д|д|d|sd|тэрбум|terbum|tr|t|т|тд|td|сая₮|₮)?(?=\s)/))) {
+  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|sayd|saind|сая|саяд|сайд|сая-д|saya|s|с|сд|д|d|sd|тэрбум|terbum|tr|t|т|тд|td|сая₮|₮)?(?=\s)/))) {
     let k = /^(тэрбум|terbum|tr|t|т|тд|td)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
     if (!m[3] && a >= 1e5) { a /= 1e6; if (b != null) b /= 1e6; } // 1500000-2000000 гэж бичвэл
     if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${a * k}–${b * k} сая${s.deal === '1' ? '/сар' : ''}`); }
     else { s.pmax = String(a * k); got.push(`${a * k} сая хүртэл${s.deal === '1' ? '/сар' : ''}`); }
+    // 20 саяас бага үнэтэй байр худалдахгүй → түрээс гэж үзнэ
+    if (s.deal === '0' && +s.pmax && +s.pmax < 20) { s.deal = '1'; got[0] = 'Түрээслэх'; got[got.length - 1] += '/сар'; }
   }
   // үлдсэн үгс = байршил/хотхоны сэжүүр (латин/кирилл), аль нэг нь таарвал болно
   s.loc = [...hl, ...new Set(skel(t).split(' ').filter(w => w.length >= 4 && !/\d/.test(w) && !RQ_STOP.has(w)))].slice(0, 4);
@@ -774,7 +776,8 @@ $('#nSaved').textContent = REQ.length;
 const isReqF = (t, f) => /\d/.test(t) && (f.cities.length || f.rooms.length) && (f.pmax || f.pmin || f.rooms.length);
 function runTodo() {
   const h = location.hash.match(/^#todo=(.*)$/s); if (!h) return;
-  const lines = [...new Set(decodeURIComponent(h[1]).split(/\n+/).map(l => l.trim()).filter(Boolean))];
+  let raw = decodeURIComponent(h[1]).split(/\n+/).map(l => l.trim()); const ci = raw.findIndex(l => /^(completed|дууссан)$/i.test(l)); if (ci >= 0) raw = raw.slice(0, ci);
+  const lines = [...new Set(raw.filter(Boolean))];
   const st = store.get('mk_todo', { seen: {} }), now = Date.now() / 1000, seen = {};
   const out = []; let nNew = 0, nReq = 0;
   for (const l of lines) {
