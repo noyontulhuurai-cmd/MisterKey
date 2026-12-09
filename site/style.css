@@ -485,3 +485,7 @@ body.report .lhead{display:flex!important}
   .pw{font-size:8.5pt;color:#555;margin:10px 0 0;border-left:2px solid #8a6a1e;padding-left:8px}
   @page{margin:12mm}
 }
+
+.sp-add textarea{flex:1;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:13.5px/1.4 inherit;resize:vertical}
+.sp-add textarea:focus{border-color:var(--gold);outline:none}
+.reqprev{margin:0;display:grid;gap:3px;font-size:12px;color:var(--mut)}.reqprev:empty{display:none}.reqprev b{color:var(--gold);font-weight:600}

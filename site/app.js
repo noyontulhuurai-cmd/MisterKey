@@ -605,6 +605,36 @@ function smartParse(txt) {
   if (s.q) got.push(`"${s.q}"`);
   return { s, got };
 }
+// ---- Богино хүсэлт: "bzd 2 uruu 100-200", "HUD 3uruu 1,5-2 say rent" (латин/кирилл) ----
+const RQ_D = [['Хан-Уул', /^(худ|hud|khud|xud|ху|хануул|хан-уул|khanuul|khan-uul|hanuul|han-uul)$/], ['Баянзүрх', /^(бзд|bzd|баянзүрх|bayanzurkh|bayanzurh|bayanzvrh)$/], ['Сүхбаатар', /^(сбд|sbd|сүхбаатар|sukhbaatar|suhbaatar|svhbaatar)$/],
+  ['Чингэлтэй', /^(чд|chd|чингэлтэй|chingeltei)$/], ['Баянгол', /^(бгд|bgd|баянгол|bayangol)$/], ['Сонгинохайрхан', /^(схд|shd|skhd|sxd|сонгинохайрхан|songinokhairkhan|songino)$/], ['Налайх', /^(нд|nd|налайх|nalaikh|nalaih)$/]];
+function parseReq(txt) {
+  const s = S0(), got = []; s.st = '1';
+  let t = ' ' + txt.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[,;:/]+/g, ' ').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-') + ' ';
+  const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
+  let m;
+  if (take(/\s(rent|түрээс\S*|түр|tur|turees\S*|t[uü]r[eө]{0,2}s\S*)(?=\s)/)) { s.deal = '1'; got.push('Түрээслэх'); } else { s.deal = '0'; got.push('Худалдан авах'); take(/\s(sale|buy|авна|худалд\S*)(?=\s)/); }
+  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(?:m2|м2|м²|мкв|mkv|кв|kv|mkb)(?=\s)/))) { s.amin = m[2] ? m[1] : m[1]; s.amax = m[2] || ''; got.push(m[2] ? `${m[1]}–${m[2]} м²` : `${m[1]}+ м²`); }
+  if ((m = take(/\s([1-9])(?:-([1-9]))?\s*(?:uruu|өрөө|oroo|urru|room|өр|ur|ө|o|r)(?=\s)/))) { for (let i = +m[1]; i <= +(m[2] || m[1]); i++) s.rooms.push(i >= 5 ? '5' : String(i)); s.rooms = [...new Set(s.rooms)]; got.push((m[2] ? m[1] + '–' + m[2] : m[1]) + ' өрөө'); }
+  // дүүрэг (+ хороо: bzd26, бзд-26, 26-р хороо / 26khoroo)
+  let city = '';
+  t = t.replace(/\s(\S+?)-?(\d{1,2})?(?=\s)/g, (all, w, n) => { if (city) return all; const d = RQ_D.find(([, re]) => re.test(w)); if (!d) return all; city = d[0]; if (n) s.zones.push(`${city}|${+n}-р хороо`); return ' '; });
+  if (city) { s.cities = [city]; if ((m = take(/\s(\d{1,2})-?(?:р|r)?\s*(?:хороо|khoroo|horoo|x|х)(?=\s)/))) s.zones.push(`${city}|${+m[1]}-р хороо`); got.push(city + (s.zones.length ? ', ' + s.zones.map(z => z.split('|')[1]).join(', ') : '')); }
+  const cw = [['house', /\s(хаус|haus|house|амины|aminy)(?=\s)/], ['land', /\s(газар|gazar|land)(?=\s)/], ['office', /\s(оффис|office|ofis)(?=\s)/], ['yard', /\s(хашаа|hashaa|байшин|baishin)(?=\s)/]];
+  for (const [c, re] of cw) if (take(re)) s.cats.push(c);
+  if (!s.cats.length) s.cats = ['apt']; got.push(s.cats.map(c => CATS.find(x => x[0] === c)[1]).join('/'));
+  if (take(/\s(↓|buursan|буурсан)(?=\s)/)) { s.drop = '1'; got.push('үнэ буурсан'); }
+  // үнэ: тоо = сая (тэрбум: t/т/тэрбум). "100-200", "1.5-2 say", "300с", "1.2t"
+  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|сая|s|с|тэрбум|terbum|tr|t|т|сая₮|₮)?(?=\s)/))) {
+    let k = /^(тэрбум|terbum|tr|t|т)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
+    if (!m[3] && a >= 1e5) { a /= 1e6; if (b != null) b /= 1e6; } // 1500000-2000000 гэж бичвэл
+    if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${a * k}–${b * k} сая${s.deal === '1' ? '/сар' : ''}`); }
+    else { s.pmax = String(a * k); got.push(`${a * k} сая хүртэл${s.deal === '1' ? '/сар' : ''}`); }
+  }
+  s.q = norm(t.replace(/\s(say|сая|uruu|өрөө|khoroo|хороо|дүүрэг|duureg|horoo)(?=\s)/g, ' ')).split(' ').filter(w => w.length > 2 && !/^\d+$/.test(w)).join(' ');
+  if (s.q) got.push(`"${s.q}"`);
+  return { s, got };
+}
 $('#aiForm').addEventListener('submit', e => {
   e.preventDefault();
   const { s, got } = smartParse($('#aiQ').value || '');
@@ -704,7 +734,7 @@ function filterOnly() {
     && (S.st === '' ? o.act : (S.st === '1') === o.act) && (!S.drop || o.drop) && (S.ex === '' || (S.ex === '1') === !!o.ex) && o.days <= maxDays
     && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && (!S.mine || o.mine) && toks.every(w => o.s.includes(w)));
 }
-const sumOf = f => { const p = []; if (f.deal) p.push(f.deal === '1' ? 'Түрээс' : 'Худалдах'); if (f.cats?.length) p.push(f.cats.map(c => (CATS.find(x => x[0] === c) || [, c])[1]).join('/'));
+const sumOf = f => { const p = []; if (f.deal) p.push(f.deal === '1' ? 'Түрээслэх' : 'Худалдан авах'); if (f.cats?.length) p.push(f.cats.map(c => (CATS.find(x => x[0] === c) || [, c])[1]).join('/'));
   if (f.rooms?.length) p.push(f.rooms.map(r => r === '5' ? '5+' : r).join(',') + ' өрөө'); if (f.zones?.length) p.push(f.zones.map(z => z.split('|')[1]).join(', ')); else if (f.cities?.length) p.push(f.cities.join(', '));
   if (f.pmin || f.pmax) p.push((f.pmin ? f.pmin : '0') + '–' + (f.pmax || '∞') + ' сая'); if (f.amin || f.amax) p.push((f.amin || 0) + '–' + (f.amax || '∞') + ' м²'); if (f.drop) p.push('үнэ буурсан'); if (f.q) p.push('"' + f.q + '"'); return p.join(' · ') || 'Бүх зар'; };
 function renderSaved() {
@@ -715,17 +745,16 @@ function renderSaved() {
 }
 $('#bSaved').onclick = () => { const p = $('#savedP'); p.hidden = !p.hidden; $('#bSaved').setAttribute('aria-expanded', !p.hidden); if (!p.hidden) renderSaved(); };
 document.addEventListener('click', e => { if (!$('#savedP').hidden && !e.target.closest('.saved')) { $('#savedP').hidden = true; $('#bSaved').setAttribute('aria-expanded', false); } });
+const reqLines = () => $('#reqTxt').value.split(/\n+/).map(l => l.replace(/^\s*([-*•☐☑✓○◯]|\d+[.)])\s*/, '').trim()).filter(l => /\d|[a-zа-яөү]{3}/i.test(l));
+$('#reqTxt').addEventListener('input', () => { const L = reqLines(); $('#reqPrev').innerHTML = L.slice(0, 5).map(l => { const { s: f, got } = parseReq(l); return `<span>${esc(l)} → <b>${esc(got.join(' · '))}</b> · ${nf.format(matchOf(f).length)} зар</span>`; }).join('') + (L.length > 5 ? `<span>… нийт ${L.length} мөр</span>` : ''); });
 $('#reqAdd').onclick = () => {
-  let t = $('#reqTxt').value.trim(); if (!t) return;
-  let name = '';
-  const m = t.match(/^([A-ZА-ЯӨҮЁ][^\s,:;]{1,20}?)(?:-?д|-?т)?\s*[,:;]/u) || t.match(/^([A-ZА-ЯӨҮЁ][^\s,:;]{1,20}?)-(?:д|т)\s/u);
-  if (m && !/^(ХУД|БЗД|СБД|ЧД|БГД|СХД|НД)$/i.test(m[1])) { name = m[1]; t = t.slice(m[0].length); }
-  const { s: f } = smartParse(t);
-  REQ.unshift({ name: name || ('Хүсэлт ' + (REQ.length + 1)), text: $('#reqTxt').value.trim(), f, created: Date.now() / 1000, seen: Date.now() / 1000 });
-  saveReq(); $('#reqTxt').value = ''; renderSaved();
-  toast(`Хадгаллаа: ${name || 'хүсэлт'} — ${nf.format(matchOf(f).length)} тохирох зар`);
+  const L = reqLines(); if (!L.length) return;
+  const now = Date.now() / 1000; let tot = 0;
+  for (const l of L.reverse()) { if (REQ.some(r => r.text === l)) continue; const { s: f } = parseReq(l); REQ.unshift({ name: l, text: l, f, created: now, seen: now }); tot++; }
+  saveReq(); $('#reqTxt').value = ''; $('#reqPrev').innerHTML = ''; renderSaved();
+  toast(L.length === 1 ? `Хадгаллаа — ${nf.format(matchOf(REQ[0].f).length)} тохирох зар` : `${tot} хүсэлт хадгаллаа`);
 };
-$('#reqTxt').addEventListener('keydown', e => { if (e.key === 'Enter') $('#reqAdd').click(); });
+$('#reqTxt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !$('#reqTxt').value.includes('\n')) { e.preventDefault(); $('#reqAdd').click(); } });
 $('#saveCur').onclick = () => { const f = JSON.parse(JSON.stringify(S)); delete f.map; REQ.unshift({ name: sumOf(f).slice(0, 40), f, created: Date.now() / 1000, seen: Date.now() / 1000 }); saveReq(); renderSaved(); toast('Одоогийн шүүлтүүр хадгалагдлаа'); };
 $('#savedList').addEventListener('click', e => {
   const v = e.target.closest('[data-sv]'), l = e.target.closest('[data-svl]'), x = e.target.closest('[data-svx]');
