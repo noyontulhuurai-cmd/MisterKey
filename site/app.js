@@ -39,7 +39,7 @@ if (SHARE.length) document.body.classList.add('shared');
 if (IS_REPORT && SHARE.length) document.body.classList.add('report');
 let AGENTS = null;
 const loadAgents = async () => { if (AGENTS) return AGENTS; try { AGENTS = await (await fetch('data/agents.json')).json(); } catch { AGENTS = {}; } return AGENTS; };
-const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', zones: [] });
+const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', drop: '', zones: [] });
 let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
 const byId = new Map();
@@ -65,6 +65,7 @@ async function load(force) {
     o.ppm = !o.rent && o.area > 10 && o.price > 0 && o.cat === 'apt' ? o.price / o.area : 0;
     o.gone = o.gone || 0; o.act = !o.gone && ![167, 168, 169].includes(o.st);
     o.stTxt = o.gone ? 'Жагсаалтаас хасагдсан' : ({ 167: 'Түрээслэгдсэн', 168: 'Тохиролцоо хийгдсэн', 169: 'Зарагдсан' })[o.st] || '';
+    o.drop = !!o.pd && o.act; o.fs = o.fs || o.listed || 0;
     o.days = o.listed ? Math.max(0, Math.floor((now - o.listed) / 86400)) : 9999;
     o.fl = o.floor == null ? null : (o.floors && o.floor >= o.floors && o.floors >= 5 && o.cat === 'apt') ? 'ph' : o.floor >= 10 ? '10' : o.floor < 1 ? 'b' : String(o.floor);
     o.rm = o.rooms ? (o.rooms >= 5 ? '5' : String(o.rooms)) : null;
@@ -80,6 +81,7 @@ async function load(force) {
   const NA = ALL.filter(o => o.act).length; META.nAct = NA;
   $('#nAll').textContent = nf.format(NA);
   $('#nNew').textContent = nf.format(ALL.filter(o => o.act && o.days <= 7).length);
+  { const now = Date.now() / 1000, nN = ALL.filter(o => o.act && now - o.fs < 86400).length, nG = ALL.filter(o => o.gone && now - o.gone < 86400).length; $('#dayChip').innerHTML = `<b class="up">+${nN}</b> / <b class="dn">−${nG}</b>`; $('#dayChip').title = `Сүүлийн 24 цагт: ${nN} шинэ зар нэмэгдсэн, ${nG} зар жагсаалтаас хасагдсан`; }
   $('#nToday').textContent = nf.format(ALL.filter(o => o.act && o.days < 1).length);
   if (SHARE.length) {
     const L = SHARE.map(id => byId.get(id)).filter(Boolean);
@@ -124,6 +126,7 @@ function buildChips() {
   $('#cRooms').innerHTML = chipHTML('rooms', [['', 'Бүгд'], ...['1', '2', '3', '4', '5'].filter(v => rc[v]).map(v => [v, v === '5' ? '5+' : v, rc[v]])], true);
   const sc = cnt(o => o.act ? '1' : '0');
   $('#cSt').innerHTML = chipHTML('st', [['', 'Бүгд'], ['1', 'Идэвхтэй', sc['1'] || 0], ['0', 'Идэвхгүй', sc['0'] || 0]]);
+  $('#cDrop').innerHTML = chipHTML('drop', [['', 'Бүгд'], ['1', '↓ Үнэ буурсан', ALL.filter(o => o.drop).length]]);
   const ec = cnt(o => o.act ? (o.ex ? '1' : '0') : null);
   $('#cEx').innerHTML = chipHTML('ex', [['', 'Бүгд'], ['1', 'Онцгой гэрээ', ec['1'] || 0], ['0', 'Энгийн гэрээ', ec['0'] || 0]]);
 }
@@ -153,7 +156,7 @@ function syncUI() {
   $('#bMine').setAttribute('aria-pressed', S.mine); $('#bFav').setAttribute('aria-pressed', S.fav); $('#bHid').setAttribute('aria-pressed', S.hid); $('#bMap').setAttribute('aria-pressed', S.map);
   $('#nFav').textContent = favs.size; $('#nHid').textContent = hidden.size;
   cmpBar(); colBar();
-  if (S.st || S.ex || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax) showMore(true);
+  if (S.drop || S.st || S.ex || S.zones.length || S.cities.length || S.floors.length || S.rooms.length || S.date || S.amin || S.amax) showMore(true);
 }
 
 function apply() {
@@ -165,7 +168,7 @@ function apply() {
   if (SHARE.length) { VIEW = SHARE.map(id => byId.get(id)).filter(Boolean); shown = 0; $('#grid').innerHTML = ''; more(); $('#count').textContent = ''; if (IS_REPORT) $('#lTitle').textContent = 'Зарууд'; return; }
   VIEW = ALL.filter(o => (S.hid ? hidden.has(o.id) : !hidden.has(o.id))
     && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
-    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act) && (S.ex === '' || (S.ex === '1') === !!o.ex)
+    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm)) && (S.st === '' || (S.st === '1') === o.act) && (!S.drop || o.drop) && (S.ex === '' || (S.ex === '1') === !!o.ex)
     && o.days <= maxDays && (!since || o.listed >= since)
     && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax))
     && (!S.mine || o.mine) && (!S.fav || favs.has(o.id))
@@ -193,6 +196,7 @@ const fl = o => o.floor ? (o.floors && o.floor !== o.floors ? `${o.floor}/${o.fl
 // ---- Үнийн судалгаа (харилцагчид илгээх тайлан) ----
 function renderReport(all) {
   const box = $('#report'); if (!all.length) return;
+  all = all.slice().sort((a, b) => (a.price || 9e15) - (b.price || 9e15));
   const sale = all.filter(o => !o.rent), rentL = all.filter(o => o.rent);
   const isRent = rentL.length > sale.length, L = isRent ? rentL : sale;
   const qt = (arr, p) => { if (!arr.length) return 0; const v = arr.slice().sort((a, b) => a - b), i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
@@ -272,12 +276,11 @@ function card(o) {
   const isH = hidden.has(o.id);
   return `<article class="card${o.mine ? ' mine' : ''}${isH ? ' hidden-card' : ''}${o.act ? '' : ' gone'}" data-id="${esc(o.id)}" tabindex="0">
   <div class="ph">${o.img ? `<img loading="lazy" decoding="async" src="${IMG(esc(o.img))}" alt="">` : '<div class="none"><svg><use href="#key"/></svg></div>'}
-    <div class="badges">${o.act ? '' : `<span class="bd off">${esc(o.stTxt || 'Идэвхгүй')}</span>`}${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.ex ? '<span class="bd exc">Онцгой</span>' : ''}</div>
+    <div class="badges">${o.act ? '' : `<span class="bd off">${esc(o.stTxt || 'Идэвхгүй')}</span>`}${o.rent ? '<span class="bd rentb">Түрээслэх</span>' : '<span class="bd sale">Худалдах</span>'}${o.rooms ? `<span class="bd rm">${o.rooms} өрөө</span>` : ''}${o.ex ? '<span class="bd exc">Онцгой</span>' : ''}${o.drop ? `<span class="bd drop">↓${o.pd > 0 ? ' ' + Math.round((1 - o.price / o.pd) * 100) + '%' : ' Үнэ буурсан'}</span>` : ''}</div>
     ${o.mine && o.act ? '<span class="bd vip">✦ VIP</span>' : ''}
     <div class="side">
       <button type="button" data-act="fav" aria-pressed="${favs.has(o.id)}" aria-label="Хадгалах"><svg><use href="#heart"/></svg></button>
-      <button type="button" data-act="cmp" aria-pressed="${cmp.has(o.id)}" aria-label="Харьцуулахад нэмэх" title="Харьцуулах">+</button>
-      <button type="button" data-act="col" aria-pressed="${col.has(o.id)}" aria-label="Холбоост нэмэх" title="Холбоост нэмэх (25 хүртэл)"><svg><use href="#link"/></svg></button>
+      <button type="button" data-act="col" aria-pressed="${col.has(o.id)}" aria-label="Сонгох" title="Сонгох (харьцуулах, холбоос, PDF)">+</button>
       <button type="button" data-act="hide" aria-pressed="${isH}" aria-label="${isH ? 'Буцааж нэмэх' : 'Жагсаалтаас хасах'}" title="${isH ? 'Буцааж нэмэх' : 'Хасах'}">${isH ? '↺' : '−'}</button>
     </div></div>
   <div class="cb">
@@ -307,7 +310,7 @@ function toggle(set, key, id, max) {
 function act(kind, id, btn) {
   if (kind === 'fav') { toggle(favs, 'mk_favs', id); toast(favs.has(id) ? 'Хадгаллаа' : 'Хадгалснаас хаслаа'); }
   if (kind === 'cmp') { if (!toggle(cmp, 'mk_cmp', id, CMP_MAX)) return; toast(cmp.has(id) ? 'Харьцуулахад нэмлээ' : 'Харьцуулалтаас хаслаа'); }
-  if (kind === 'col') { if (!toggle(col, 'mk_col', id, COL_MAX)) return; toast(col.has(id) ? `Холбоост нэмлээ (${col.size}/${COL_MAX})` : 'Холбооноос хаслаа'); colBar(); }
+  if (kind === 'col') { if (!toggle(col, 'mk_col', id, COL_MAX)) return; toast(col.has(id) ? `Сонголтод нэмлээ (${col.size})` : 'Сонголтоос хаслаа'); colBar(); }
   if (kind === 'hide') {
     toggle(hidden, 'mk_hid', id); toast(hidden.has(id) ? 'Жагсаалтаас хаслаа — "Хассан" хэсгээс буцааж болно' : 'Буцааж нэмлээ');
     const c = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`); if (c) c.remove();
@@ -319,7 +322,7 @@ function act(kind, id, btn) {
 function colBar() {
   const n = [...col].filter(id => byId.has(id)).length;
   $('#colBar').hidden = !n || SHARE.length > 0;
-  $('#colTxt').textContent = `Холбоос: ${n}/${COL_MAX} зар`;
+  $('#colTxt').textContent = `${n} зар`;
 }
 let colMode = 's';
 const colLink = () => { const t = $('#colName').value.trim(); return location.origin + location.pathname + '?' + colMode + '=' + [...col].filter(id => byId.has(id)).join(',') + (t ? '&t=' + encodeURIComponent(t) : ''); };
@@ -343,27 +346,55 @@ $('#colCopy').onclick = async () => { try { await navigator.clipboard.writeText(
 $('#colUrl').addEventListener('click', () => { if (!$('#colCopy').disabled) $('#colCopy').click(); });
 $('#colShare').onclick = async () => { const url = $('#colUrl').value; try { await navigator.clipboard.writeText(url); } catch { $('#colUrl').select(); try { document.execCommand('copy'); } catch {} } toast('Холбоос хуулагдлаа — илгээхэд бэлэн'); if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { try { await navigator.share({ title: 'Mister Key — сонгосон зарууд', text: $('#colName').value || 'Танд зориулсан үл хөдлөх хөрөнгийн сонголт', url }); } catch {} } };
 $('#colDlg').addEventListener('click', e => { if (e.target === $('#colDlg') || e.target.closest('[data-close]')) $('#colDlg').close(); });
-function cmpBar() {
-  const ids = [...cmp].filter(id => byId.has(id));
-  $('#cmpBar').hidden = !ids.length;
-  $('#cmpTxt').textContent = `${ids.length} зар сонгосон`;
-}
+function cmpBar() {}
 function openCompare() {
-  const L = [...cmp].map(id => byId.get(id)).filter(Boolean);
-  if (!L.length) return;
-  const minOf = f => Math.min(...L.map(f).filter(v => v > 0));
-  const rows = [
-    ['', o => o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : ''],
-    ['Зар', o => `<b>${esc(o.title || o.tname)}</b><br><button class="link" data-open="${esc(o.id)}">Дэлгэрэнгүй</button> · <button class="link" data-rm="${esc(o.id)}">Хасах</button>`],
-    ['Үнэ', o => `<span class="${o.price === minOf(x => x.price) ? 'best' : ''}">${o.price ? money(o.price) + (o.rent ? ' / сар' : '') : '—'}</span>`],
-    ['м²-ийн үнэ', o => o.ppm ? `<span class="${o.ppm === minOf(x => x.ppm) ? 'best' : ''}">${money(o.ppm)}</span>` : '—'],
-    ['Талбай', o => o.area ? o.area + ' м²' : '—'], ['Өрөө', o => o.rooms || '—'],
-    ['Давхар', o => o.floor ? o.floor + (o.floors ? '/' + o.floors : '') : '—'], ['Ашиглалтад', o => o.year || '—'],
-    ['Төрөл', o => esc(o.tname)], ['Байршил', o => esc([o.complex, o.zone, o.city].filter(Boolean).join(', '))], ['MLS', o => esc(o.mls || '')],
-    ['Гэрээ', o => o.ex ? 'Онцгой' : 'Энгийн']];
-  $('#cmpBody').innerHTML = `<p class="eyebrow">Харьцуулалт</p><h2>${L.length} зарыг харьцуулах</h2><table class="cmpt">${rows.map(([h, f]) => `<tr><th>${h}</th>${L.map(o => `<td>${f(o)}</td>`).join('')}</tr>`).join('')}</table>
-    <div class="cta" style="justify-content:flex-start;margin-top:18px"><a class="btn gold pill" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох ${PHONE_TXT}</a></div>`;
+  const L = [...col].map(id => byId.get(id)).filter(Boolean);
+  if (L.length < 2) { toast('Харьцуулахад 2-оос дээш зар сонгоно уу'); return; }
+  const best = (f, dir) => { const v = L.map(f).filter(x => x > 0); if (v.length < 2) return null; return dir < 0 ? Math.min(...v) : Math.max(...v); };
+  const ppx = o => o.area > 0 && o.price > 0 ? o.price / o.area : 0;
+  const R = [
+    ['Нийт үнэ', o => o.price ? money(o.price) + (o.rent ? ' / сар' : '') : '—', o => o.price, -1, 'Хамгийн хямд'],
+    ['Үнэ / м²', o => ppx(o) ? nf.format(Math.round(ppx(o))) + ' ₮' : '—', ppx, -1, 'Хямд м²'],
+    ['Талбай', o => o.area ? o.area + ' м²' : '—', o => o.area, 1, 'Хамгийн том'],
+    ['Өрөө', o => o.rooms ? o.rooms + ' өрөө' : '—', o => o.rooms, 1, 'Олон өрөө'],
+    ['Давхар', o => fl(o) || '—'], ['Ашиглалтад', o => o.year || '—', o => +o.year || 0, 1, 'Шинэ барилга'],
+    ['Байршил', o => esc([o.city, o.zone].filter(Boolean).join(', '))],
+    ['Гэрээ', o => o.ex ? 'Онцгой' : 'Энгийн'],
+    ['Үнэ буурсан', o => o.drop ? (o.pd > 0 ? `↓ ${Math.round((1 - o.price / o.pd) * 100)}%` : '↓ Тийм') : '—', o => o.drop ? 1 : 0, 1, 'Үнэ буурсан'],
+    ['Төлөв', o => o.act ? 'Идэвхтэй' : esc(o.stTxt || 'Идэвхгүй')],
+    ['Зарласан', o => ymd(o.listed), o => o.listed, 1, 'Хамгийн шинэ']];
+  const stars = new Map(L.map(o => [o.id, 0]));
+  const cells = R.map(([h, f, g, dir, tag]) => {
+    const b = g ? best(g, dir) : null;
+    return `<tr><th>${h}</th>${L.map(o => { const win = b != null && g(o) === b && g(o) > 0; if (win) stars.set(o.id, stars.get(o.id) + 1); return `<td class="${win ? 'win' : ''}">${f(o)}${win ? `<small>★ ${tag}</small>` : ''}</td>`; }).join('')}</tr>`;
+  }).join('');
+  const head = `<tr><th></th>${L.map(o => `<td class="cp">${o.img ? `<div class="ci"><img src="${IMG(esc(o.img))}" alt=""><span class="st">★ ${stars.get(o.id)}</span></div>` : `<span class="st">★ ${stars.get(o.id)}</span>`}<div class="crumb">${o.rent ? 'Түрээслэх' : 'Худалдах'} · ${esc(o.tname)}</div><b>${esc(ttl(o))}</b><button class="link" data-open="${esc(o.id)}">Дэлгэрэнгүй ›</button> <button class="link" data-rm="${esc(o.id)}">Хасах</button></td>`).join('')}</tr>`;
+  $('#cmpBody').innerHTML = `<p class="eyebrow">${L.length} зар хажуу хажууд</p><h2>Харьцуулалт</h2><div class="scrollx"><table class="cmpt">${head}${cells}</table></div>
+    <p class="note">★ тэмдэг: тухайн мөрөнд хамгийн давуу зар (хямд үнэ, том талбай, шинэ зар г.м.). Зураг дээрх тоо нь нийт давуу талын тоо.</p>`;
   $('#cmpDlg').showModal();
+}
+
+// ---- PDF: сонгосон зарыг хямдаас үнэтэй рүү харьцуулж жагсаана ----
+function printList(L, title) {
+  if (!L.length) { toast('Зар сонгоогүй байна'); return; }
+  const sale = L.filter(o => !o.rent).sort((a, b) => (a.price || 9e15) - (b.price || 9e15)), rent = L.filter(o => o.rent).sort((a, b) => (a.price || 9e15) - (b.price || 9e15));
+  const d = new Date(META.updated || Date.now());
+  const ppx = o => o.area > 0 && o.price > 0 ? o.price / o.area : 0;
+  const med = a => { const v = a.filter(Boolean).sort((x, y) => x - y); if (!v.length) return 0; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const block = (arr, label) => { if (!arr.length) return ''; const m = med(arr.map(ppx));
+    return `<h3>${label} · ${arr.length} зар <small>хямдаас үнэтэй рүү</small></h3>
+    <table class="pt"><thead><tr><th>#</th><th></th><th>Байршил</th><th>Талбай</th><th>Өрөө</th><th>Давхар</th><th>Он</th><th>Үнэ</th><th>м² үнэ</th><th>Дунджаас</th></tr></thead><tbody>
+    ${arr.map((o, i) => { const v = ppx(o), dv = v && m ? Math.round((v / m - 1) * 100) : null; return `<tr><td>${i + 1}</td><td>${o.img ? `<img src="${IMG(esc(o.img))}" alt="">` : ''}</td><td><b>${esc(o.complex || [o.city, o.zone].filter(Boolean).join(', ') || o.tname)}</b><br><small>${esc([o.zone, o.city].filter(Boolean).join(', '))} · ${esc(o.tname)}${o.ex ? ' · Онцгой' : ''}${o.drop ? ' · ↓ үнэ буурсан' : ''}</small></td><td>${o.area ? o.area + ' м²' : '—'}</td><td>${o.rooms || '—'}</td><td>${o.floor ? o.floor + (o.floors ? '/' + o.floors : '') : '—'}</td><td>${o.year || '—'}</td><td><b>${o.price ? money(o.price) + (o.rent ? '/сар' : '') : '—'}</b></td><td>${v ? (o.rent ? nf.format(Math.round(v)) + ' ₮' : (v / 1e6).toFixed(2) + ' сая') : '—'}</td><td>${dv == null ? '—' : (dv > 0 ? '+' : '') + dv + '%'}</td></tr>`; }).join('')}
+    </tbody></table>${m ? `<p class="pm">м²-ийн дундаж (медиан): <b>${o0(m, arr[0].rent)}</b></p>` : ''}`; };
+  const o0 = (v, r) => r ? nf.format(Math.round(v)) + ' ₮' : (v / 1e6).toFixed(2) + ' сая ₮';
+  $('#printView').innerHTML = `<div class="ph1"><div><h1>${esc(title)}</h1><p>${d.toLocaleDateString('mn-MN')} · remax.mn-ийн зарын мэдээлэл</p></div><div class="pc">З. Амгалан<br><b>9999-1067</b></div></div>
+    ${block(sale, 'Худалдах')}${block(rent, 'Түрээслэх')}
+    <p class="pw"><b>Анхааруулга:</b> Үнэ нь давхар, цонхны харах зүг, байрны засал, үлдээх тавилга, засвар зэргээс хамаарч өөр байж болно. Ихэнх тохиолдолд зарын үнээс 5–10%-иар буурч зарагддаг.</p>
+    <p class="pw">Та бусад үл хөдлөх хөрөнгийн мэдээлэл авахыг хүсвэл 99991067 дугаарт холбогдоорой. Баярлалаа.</p>`;
+  document.body.classList.add('printing');
+  const imgs = [...document.querySelectorAll('#printView img')];
+  const go = () => { window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };
+  Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); }))).then(go);
 }
 
 // ---- Дэлгэрэнгүй ----
@@ -388,10 +419,9 @@ async function openListing(id, tab = 'info') {
     <div class="dacts">
       <button class="chip" type="button" data-tab="info" aria-pressed="${tab === 'info'}">Ерөнхий & Зураг</button>
       ${SHARE.length ? '' : `${o.lat ? `<button class="chip" type="button" data-tab="loc" aria-pressed="${tab === 'loc'}">Байршил</button>` : ''}
-      <button class="chip ic" type="button" data-act="cmp" aria-pressed="${cmp.has(id)}" title="Харьцуулах">+</button>
+      <button class="chip ic" type="button" data-act="col" aria-pressed="${col.has(id)}" title="Сонгох (харьцуулах, холбоос, PDF)">+</button>
       <button class="chip ic" type="button" data-act="fav" aria-pressed="${favs.has(id)}" title="Хадгалах"><svg><use href="#heart"/></svg></button>
       <button class="chip ic" type="button" id="dShare" title="Холбоос хуулах"><svg><use href="#share"/></svg></button>
-      <button class="chip ic" type="button" data-act="col" aria-pressed="${col.has(id)}" title="Холбоост нэмэх"><svg><use href="#link"/></svg></button>
       <button class="chip ic" type="button" data-act="hide" aria-pressed="${hidden.has(id)}" title="Жагсаалтаас хасах">−</button>`}
     </div>
   </div>
@@ -402,6 +432,7 @@ async function openListing(id, tab = 'info') {
     </div>
     <div class="dside">
       <div class="pr">${o.price ? money(o.price) : 'Үнэ тохиролцоно'}${o.rent ? '<small> / сар</small>' : ''}</div>
+      ${o.drop && o.pd > 0 ? `<div class="oldp"><s>${money(o.pd)}</s> <b>↓ ${Math.round((1 - o.price / o.pd) * 100)}%</b> · ${ymd(o.pdt)}-нд буурсан</div>` : o.drop ? '<div class="oldp"><b>↓ Үнэ буурсан</b></div>' : ''}
       ${o.ppm ? `<div class="ppm">${nf.format(Math.round(o.ppm))} ₮/м²</div>` : ''}
       ${o.act ? '' : `<div class="gonebox"><b>${esc(o.stTxt || 'Идэвхгүй')}</b> — ${o.gone ? `${ymd(o.gone)}-нд жагсаалтаас хасагдсан. ` : ''}Энэ зар идэвхгүй байна. Ижил төстэй сонголт авахаар залгаарай.</div>`}
       <a class="btn gold callbtn" href="tel:${PHONE}"><svg class="i"><use href="#phone"/></svg>Залгах · ${PHONE_TXT}</a>
@@ -459,10 +490,11 @@ window.addEventListener('hashchange', openFromHash);
 ['#cmpDlg', '#aiDlg'].forEach(s => $(s).addEventListener('click', e => { if (e.target === $(s) || e.target.closest('[data-close]')) $(s).close(); }));
 $('#cmpBody').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { $('#cmpDlg').close(); openListing(o.dataset.open); }
-  const r = e.target.closest('[data-rm]'); if (r) { act('cmp', r.dataset.rm); cmp.size ? openCompare() : $('#cmpDlg').close(); }
+  const r = e.target.closest('[data-rm]'); if (r) { act('col', r.dataset.rm); col.size > 1 ? openCompare() : $('#cmpDlg').close(); }
 });
-$('#cmpOpen').onclick = openCompare;
-$('#cmpClear').onclick = () => { cmp.clear(); store.set('mk_cmp', []); document.querySelectorAll('[data-act="cmp"]').forEach(b => b.setAttribute('aria-pressed', false)); cmpBar(); };
+$('#selCmp').onclick = openCompare;
+$('#selPdf').onclick = () => printList([...col].map(id => byId.get(id)).filter(Boolean), 'Сонгосон зарууд');
+if ($('#sPdf')) $('#sPdf').onclick = () => printList(VIEW.slice(), SHARE_T || (IS_REPORT ? 'Үнийн судалгаа' : 'Танд зориулсан сонголт'));
 
 // ---- Газрын зураг: MapLibre + OpenFreeMap (түлхүүргүй), maison маягийн алтан загвар ----
 let ML_ready = null, map = null, mapReady = null, popup = null;
@@ -610,5 +642,98 @@ $('#bMore').onclick = () => showMore($('#fExtra').hidden);
 $('#refresh').onclick = async () => { $('#refresh').disabled = true; await load(true); $('#refresh').disabled = false; toast('Шинэчиллээ'); };
 
 new IntersectionObserver(([e]) => document.body.classList.toggle('onland', e.isIntersecting && e.intersectionRatio > .35), { threshold: [0, .35, 1] }).observe($('#landing'));
+// ---- ▤ Зах зээл: дүүрэг → хороо, хотхон; өмнөх сартай харьцуулалт ----
+let MKT = null, mk = { d: 's', c: 'apt' };
+const loadMkt = async () => { if (MKT) return MKT; try { MKT = await (await fetch('data/market.json', { cache: 'no-cache' })).json(); } catch { MKT = { months: {} }; } return MKT; };
+const mkCat = o => o.cat === 'apt' ? 'apt' : /хаус|амины|вилла|таун|house|villa/i.test(o.tname) ? 'house' : null;
+function mkMed(a) { const v = a.slice().sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
+async function openMarket() {
+  await loadMkt();
+  $('#mktDlg').showModal(); renderMarket();
+}
+function renderMarket() {
+  const rent = mk.d === 'r';
+  document.querySelectorAll('#mkDeal button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mk.d));
+  document.querySelectorAll('#mkCat button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mk.c));
+  $('#mkTitle').textContent = `${mk.c === 'apt' ? 'Орон сууц' : 'Хаус / вилла'} · ${rent ? 'Түрээс' : 'Худалдаа'}`;
+  const months = Object.keys(MKT.months || {}).sort(), cur = months[months.length - 1], prevKey = (() => { const n = new Date(Date.now() + 8 * 3600e3); n.setUTCDate(1); n.setUTCMonth(n.getUTCMonth() - 1); return n.toISOString().slice(0, 7); })();
+  const P = (MKT.months || {})[prevKey] || null;
+  $('#mkSub').innerHTML = `Одоо идэвхтэй байгаа зарын дундаж (медиан) 1 м²-ийн үнэ${rent ? ' (сард)' : ''}. Хувь нь өмнөх сарын эцсийн дүнтэй харьцуулсан: <span class="up">↑ өссөн</span>, <span class="dn">↓ буурсан</span>.${P ? '' : ' Өмнөх сарын дүн хуримтлагдаж байна — харьцуулалт дараа сараас гарна.'} Шинэчилсэн: ${ymd(Date.parse(META.updated) / 1000)}.`;
+  const fpp = v => rent ? nf.format(Math.round(v / 1000) * 1000) + ' ₮' : (v / 1e6).toFixed(2) + ' сая ₮';
+  const chg = (k, v) => { const p = P && P[`${mk.d}|${mk.c}|${k}`]; if (!p || !p[0]) return '<span class="ch">—</span>'; const d = (v / p[0] - 1) * 100; return Math.abs(d) < .05 ? '<span class="ch">—</span>' : `<span class="ch ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d).toFixed(1)}%</span>`; };
+  const pool = ALL.filter(o => o.act && !!o.rent === rent && o.area >= 10 && o.price > 0 && mkCat(o) === mk.c);
+  const q = norm($('#mkQ').value);
+  if (q) {
+    const g = {};
+    for (const o of pool) if (o.complex && norm(o.complex).includes(q)) { const k = o.complex.trim(); (g[k] = g[k] || { a: [], o }).a.push(o.price / o.area); }
+    const L = Object.entries(g).map(([k, x]) => ({ k, n: x.a.length, m: mkMed(x.a), o: x.o })).sort((a, b) => b.n - a.n).slice(0, 40);
+    $('#mkList').innerHTML = L.length ? L.map(r => `<button class="mrow" type="button" data-cx="${esc(r.k)}"><span class="mn"><b>${esc(r.k)}</b><small>${esc([r.o.city, r.o.zone].filter(Boolean).join(', '))} · ${r.n} идэвхтэй зар</small></span><span class="mv">${fpp(r.m)}</span>${chg('#' + r.k.toLowerCase(), r.m)}<span class="ar">›</span></button>`).join('')
+      : `<p class="note">Энэ ангилалд «${esc($('#mkQ').value)}» нэртэй хотхон олдсонгүй.</p>`;
+    return;
+  }
+  const g = {};
+  for (const o of pool) if (o.ub && o.city) { (g[o.city] = g[o.city] || { a: [], z: {} }).a.push(o.price / o.area); if (o.zone) (g[o.city].z[o.zone] = g[o.city].z[o.zone] || []).push(o.price / o.area); }
+  const L = Object.entries(g).map(([c, x]) => ({ c, n: x.a.length, m: mkMed(x.a), z: x.z })).filter(r => r.n >= 3).sort((a, b) => b.m - a.m);
+  const mx = L[0]?.m || 1;
+  $('#mkList').innerHTML = L.map(r => `<details class="mcity"><summary><span class="mn"><b>${esc(r.c)}</b><small>${nf.format(r.n)} зар дээр тооцсон</small></span><span class="mv">${fpp(r.m)}</span>${chg(r.c, r.m)}<span class="ar">▾</span><i class="mb" style="width:${(r.m / mx * 100).toFixed(1)}%"></i></summary>
+    <div class="mz"><p class="note">Хороогоор · дараах тэр хорооны зарууд гарна</p>${Object.entries(r.z).filter(([, a]) => a.length >= 2).map(([z, a]) => ({ z, n: a.length, m: mkMed(a) })).sort((a, b) => b.m - a.m).map(x => `<button class="zr" type="button" data-c="${esc(r.c)}" data-z="${esc(x.z)}"><span>${esc(x.z)} <small>· ${x.n} зар</small></span>${chg(r.c + '|' + x.z, x.m)}<b>${fpp(x.m)}</b></button>`).join('')}</div></details>`).join('') || '<p class="note">Өгөгдөл хүрэлцэхгүй.</p>';
+}
+$('#bMkt').onclick = openMarket;
+$('#mkDeal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mk.d = b.dataset.v; renderMarket(); } });
+$('#mkCat').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mk.c = b.dataset.v; renderMarket(); } });
+let mkt; $('#mkQ').addEventListener('input', () => { clearTimeout(mkt); mkt = setTimeout(renderMarket, 200); });
+$('#mktDlg').addEventListener('click', e => {
+  if (e.target === $('#mktDlg') || e.target.closest('[data-close]')) return $('#mktDlg').close();
+  const base = () => { const m = S.map; S = S0(); S.map = m; S.deal = mk.d === 'r' ? '1' : '0'; S.cats = [mk.c]; S.st = '1'; };
+  const z = e.target.closest('[data-z]'); if (z) { base(); S.cities = [z.dataset.c]; S.zones = [z.dataset.c + '|' + z.dataset.z]; syncUI(); apply(); $('#mktDlg').close(); $('#listings').scrollIntoView(); return; }
+  const cx = e.target.closest('[data-cx]'); if (cx) { base(); S.q = cx.dataset.cx; syncUI(); apply(); $('#mktDlg').close(); $('#listings').scrollIntoView(); }
+});
+
+// ---- Миний хайлтууд + харилцагчийн хүсэлт (шинэ зартай тулгах) ----
+let REQ = store.get('mk_req', []);
+const saveReq = () => { store.set('mk_req', REQ); $('#nSaved').textContent = REQ.length; };
+const matchOf = f => { const keep = S; S = Object.assign(S0(), f, { map: false, hid: false, fav: false }); const prevView = VIEW; apply._dry = true; let L;
+  try { L = filterOnly(); } finally { S = keep; apply._dry = false; } return L; };
+function filterOnly() {
+  const q = norm(S.q), toks = q ? q.split(' ') : [];
+  const pmin = (+S.pmin || 0) * 1e6, pmax = (+S.pmax || 0) * 1e6 || Infinity, amin = +S.amin || 0, amax = +S.amax || Infinity;
+  const maxDays = ['7', '30', '90'].includes(S.date) ? +S.date : Infinity;
+  const cats = new Set(S.cats), floors = new Set(S.floors), cities = new Set(S.cities), rooms = new Set(S.rooms), zones = new Set(S.zones);
+  return ALL.filter(o => !hidden.has(o.id) && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
+    && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm))
+    && (S.st === '' ? o.act : (S.st === '1') === o.act) && (!S.drop || o.drop) && (S.ex === '' || (S.ex === '1') === !!o.ex) && o.days <= maxDays
+    && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && (!S.mine || o.mine) && toks.every(w => o.s.includes(w)));
+}
+const sumOf = f => { const p = []; if (f.deal) p.push(f.deal === '1' ? 'Түрээс' : 'Худалдах'); if (f.cats?.length) p.push(f.cats.map(c => (CATS.find(x => x[0] === c) || [, c])[1]).join('/'));
+  if (f.rooms?.length) p.push(f.rooms.map(r => r === '5' ? '5+' : r).join(',') + ' өрөө'); if (f.zones?.length) p.push(f.zones.map(z => z.split('|')[1]).join(', ')); else if (f.cities?.length) p.push(f.cities.join(', '));
+  if (f.pmin || f.pmax) p.push((f.pmin ? f.pmin : '0') + '–' + (f.pmax || '∞') + ' сая'); if (f.amin || f.amax) p.push((f.amin || 0) + '–' + (f.amax || '∞') + ' м²'); if (f.drop) p.push('үнэ буурсан'); if (f.q) p.push('"' + f.q + '"'); return p.join(' · ') || 'Бүх зар'; };
+function renderSaved() {
+  $('#savedList').innerHTML = REQ.length ? REQ.map((r, i) => { const L = matchOf(r.f), nw = L.filter(o => o.fs > r.seen).length;
+    return `<div class="sv"><div class="svm"><b>${esc(r.name || 'Хайлт')}</b>${nw ? `<span class="nw">${nw} шинэ</span>` : ''}<small>${esc(sumOf(r.f))} · ${nf.format(L.length)} тохирох</small></div>
+      <div class="sva"><button class="chip" type="button" data-sv="${i}">Харах</button><button class="chip" type="button" data-svl="${i}" title="Тохирох заруудаас холбоос үүсгэх">🔗</button><button class="chip" type="button" data-svx="${i}" title="Устгах">✕</button></div></div>`; }).join('')
+    : '<p class="note">Хадгалсан хайлт алга. Дээр харилцагчийн хүсэлтийг бичээд "Хадгалах" дарна уу.</p>';
+}
+$('#bSaved').onclick = () => { const p = $('#savedP'); p.hidden = !p.hidden; $('#bSaved').setAttribute('aria-expanded', !p.hidden); if (!p.hidden) renderSaved(); };
+document.addEventListener('click', e => { if (!$('#savedP').hidden && !e.target.closest('.saved')) { $('#savedP').hidden = true; $('#bSaved').setAttribute('aria-expanded', false); } });
+$('#reqAdd').onclick = () => {
+  let t = $('#reqTxt').value.trim(); if (!t) return;
+  let name = '';
+  const m = t.match(/^([A-ZА-ЯӨҮЁ][^\s,:;]{1,20}?)(?:-?д|-?т)?\s*[,:;]/u) || t.match(/^([A-ZА-ЯӨҮЁ][^\s,:;]{1,20}?)-(?:д|т)\s/u);
+  if (m && !/^(ХУД|БЗД|СБД|ЧД|БГД|СХД|НД)$/i.test(m[1])) { name = m[1]; t = t.slice(m[0].length); }
+  const { s: f } = smartParse(t);
+  REQ.unshift({ name: name || ('Хүсэлт ' + (REQ.length + 1)), text: $('#reqTxt').value.trim(), f, created: Date.now() / 1000, seen: Date.now() / 1000 });
+  saveReq(); $('#reqTxt').value = ''; renderSaved();
+  toast(`Хадгаллаа: ${name || 'хүсэлт'} — ${nf.format(matchOf(f).length)} тохирох зар`);
+};
+$('#reqTxt').addEventListener('keydown', e => { if (e.key === 'Enter') $('#reqAdd').click(); });
+$('#saveCur').onclick = () => { const f = JSON.parse(JSON.stringify(S)); delete f.map; REQ.unshift({ name: sumOf(f).slice(0, 40), f, created: Date.now() / 1000, seen: Date.now() / 1000 }); saveReq(); renderSaved(); toast('Одоогийн шүүлтүүр хадгалагдлаа'); };
+$('#savedList').addEventListener('click', e => {
+  const v = e.target.closest('[data-sv]'), l = e.target.closest('[data-svl]'), x = e.target.closest('[data-svx]');
+  if (v) { const r = REQ[+v.dataset.sv]; const m = S.map; S = Object.assign(S0(), r.f, { map: m }); r.seen = Date.now() / 1000; saveReq(); syncUI(); apply(); $('#savedP').hidden = true; $('#lTitle').textContent = r.name; $('#listings').scrollIntoView(); }
+  if (l) { const r = REQ[+l.dataset.svl]; const L = matchOf(r.f).sort((a, b) => b.listed - a.listed).slice(0, COL_MAX); col.clear(); L.forEach(o => col.add(o.id)); store.set('mk_col', [...col]); colBar(); $('#savedP').hidden = true; colRender(); $('#colName').value = r.name ? `${r.name}-д тохирох сонголт` : ''; colRender(); $('#colDlg').showModal(); }
+  if (x) { REQ.splice(+x.dataset.svx, 1); saveReq(); renderSaved(); }
+});
+$('#nSaved').textContent = REQ.length;
+
 load();
 }

@@ -10,7 +10,7 @@ const FILTER = 'content/IsFindable eq true and content/IsViewable eq true and co
 const FIELDS = ['MLSID', 'AgentId', 'TransactionTypeUID', 'PropertyTypeUID', 'ListingPrice', 'ListingPriceEuro',
   'ListingCurrency', 'RentalPriceGranularityUID', 'TotalArea', 'LotSize2', 'TotalNumOfRooms', 'NumberOfBedrooms',
   'NumberOfBathrooms', 'FloorLevelNumber', 'NumberOfFloors', 'Province', 'City', 'LocalZone', 'StreetName',
-  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location', 'ListingFeatures', 'ContractTypeUID', 'ListingStatusUID'];
+  'YearBuilt', 'OrigListingDate', 'ListingImages', 'ListingDescriptions', 'Location', 'ListingFeatures', 'ContractTypeUID', 'ListingStatusUID', 'MarketStatusUID'];
 const OUT = 'site/data';
 const BUCKETS = 256;
 const HEADERS = {
@@ -143,7 +143,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, c.ListingStatusUID || 160, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
+      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, c.ListingStatusUID || 160, c.MarketStatusUID === 5521 ? -1 : 0, 0, 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
@@ -151,10 +151,28 @@ export function transform(list, lk) {
   return { types, rows, details };
 }
 
-const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls', 'st'];
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls', 'st', 'pd', 'pdt', 'fs'];
 const GONE = COLS.indexOf('gone');
 const KEEP_DAYS = 180; // идэвхгүй болсон зарыг хэдэн хоног хадгалах
 const PREV_URL = process.env.PREV_URL || 'https://noyontulhuurai-cmd.github.io/MisterKey/data/';
+
+// Зах зээлийн сарын агшин (дүүрэг/хороо/хотхоны м²-ийн медиан) — өмнөх сартай харьцуулахад
+const MKT = { apt: /орон сууц|апартмент|студи|пентхаус|дуплекс|condo|apartment/i, house: /хаус|амины|вилла|таун|house|villa/i };
+function marketSnap(rows, types) {
+  const ix = c => COLS.indexOf(c), g = {};
+  const add = (k, v) => (g[k] = g[k] || []).push(v);
+  for (const r of rows) {
+    if (r[ix('gone')] || [167, 168, 169].includes(r[ix('st')])) continue;
+    const area = r[ix('area')], price = r[ix('price')]; if (!(area >= 10 && price > 0)) continue;
+    const tn = types[r[ix('type')]] || ''; const cat = MKT.apt.test(tn) ? 'apt' : MKT.house.test(tn) ? 'house' : null; if (!cat) continue;
+    const d = r[ix('rent')] ? 'r' : 's', v = price / area, city = r[ix('city')], zone = r[ix('zone')], cx = String(r[ix('complex')] || '').toLowerCase().trim();
+    if (city) add(`${d}|${cat}|${city}`, v);
+    if (city && zone) add(`${d}|${cat}|${city}|${zone}`, v);
+    if (cx) add(`${d}|${cat}|#${cx}`, v);
+  }
+  const med = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  return Object.fromEntries(Object.entries(g).map(([k, a]) => [k, [Math.round(med(a)), a.length]]));
+}
 
 // Өмнөх байршуулалтыг татна (идэвхгүй зарын түүх хадгалахад)
 async function loadPrev(src) {
@@ -172,6 +190,22 @@ function mergeHistory(rows, details, types, prev) {
   const now = Math.floor(Date.now() / 1000);
   const cur = new Set(rows.map(r => r[0]));
   const pc = Object.fromEntries((prev.meta.cols || []).map((c, i) => [c, i]));
+  // Үнийн бууралт: өмнөх байршуулалтын үнэтэй харьцуулна
+  const PR = COLS.indexOf('price'), PD = COLS.indexOf('pd'), PDT = COLS.indexOf('pdt');
+  const pmap = new Map((prev.meta.rows || []).map(r => [r[pc.id], r]));
+  let drops = 0;
+  const FS = COLS.indexOf('fs'), LI = COLS.indexOf('listed');
+  for (const r of rows) {
+    const p = pmap.get(r[0]);
+    // анх харагдсан хугацаа: шинэ зар бол одоо, өмнө байсан бол хуучнаа (хуучин өгөгдөлд байхгүй бол зарласан огноо)
+    r[FS] = p ? (pc.fs != null && p[pc.fs] ? p[pc.fs] : (r[LI] || now)) : now;
+    if (!p) continue;
+    const pPrice = p[pc.price], pPd = pc.pd != null ? p[pc.pd] : 0, pPdt = pc.pdt != null ? p[pc.pdt] : 0;
+    if (r[PR] > 0 && pPrice > 0 && r[PR] < pPrice * 0.995) { r[PD] = Math.max(pPd > 0 ? pPd : 0, pPrice); r[PDT] = now; drops++; }
+    else if (pPd > 0 && r[PR] > 0 && r[PR] < pPd) { r[PD] = pPd; r[PDT] = pPdt; }
+    else if (pPd === -1 && r[PD] !== -1 && r[PR] === pPrice) { r[PD] = -1; r[PDT] = pPdt; }
+  }
+  console.log(`Үнэ буурсан (энэ удаа): ${drops}, нийт: ${rows.filter(r => r[PD]).length}`);
   let added = 0, dropped = 0;
   for (const pr of prev.meta.rows || []) {
     const id = pr[pc.id];
@@ -211,12 +245,20 @@ async function main() {
   await mkdir(OUT + '/d', { recursive: true });
   const updated = new Date().toISOString();
   const active = rows.filter(r => !r[GONE]).length;
+  // Зах зээлийн сар бүрийн агшин (сар дуустал дарж бичнэ → сарын эцсийн дүн үлдэнэ)
+  let market = { months: {} };
+  if (prevSrc) { try { market = /^https?:/.test(prevSrc) ? await (await fetch(prevSrc + 'market.json?t=' + Date.now())).json() : JSON.parse(await readFile(prevSrc + 'market.json', 'utf8')); } catch { market = { months: {} }; } }
+  const ub = new Date(Date.now() + 8 * 3600e3), mk = ub.toISOString().slice(0, 7);
+  market.months = market.months || {}; market.months[mk] = marketSnap(rows, types);
+  for (const k of Object.keys(market.months).sort().slice(0, -14)) delete market.months[k];
+  market.updated = new Date().toISOString();
   await writeFile(OUT + '/listings.json', JSON.stringify({ updated, count: rows.length, active, buckets: BUCKETS, cols: COLS, types, rows }));
   await Promise.all(details.map((d, i) => writeFile(`${OUT}/d/${i}.json`, JSON.stringify(d))));
   // Зөвхөн зарт хамаатай агентууд
   const AG = COLS.indexOf('ag'), used = {};
   for (const r of rows) { const a = r[AG]; if (a && agents[a]) used[a] = agents[a]; }
   await writeFile(OUT + '/agents.json', JSON.stringify(used));
+  await writeFile(OUT + '/market.json', JSON.stringify(market));
   console.log(`Бичлээ: ${rows.length} зар (${active} идэвхтэй), ${updated}`);
   // Шалгалт: цэвэрлэсний дараа утас шиг тоо үлдсэн эсэх
   const left = /(?<!\d)[6-9]\d{3}[\s.-]?\d{4}(?!\d)/;

@@ -420,3 +420,68 @@ body.report .lhead{display:flex!important}
 @media(prefers-reduced-motion:reduce){.rbar .md{animation:none}}
 @media(max-width:600px){.rbar.mh .l,.rbar.mh .v{display:none}.rbar.mh .tr{order:0;height:26px}}
 @media print{.rbar .md{animation:none;background:#111}.mlab{background:#111;color:#fff}.mlab::after{border-top-color:#111}}
+
+/* ===== maison-ийн шинэ функцууд ===== */
+.daychip{display:inline-flex;align-items:center;gap:4px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mut);cursor:help}
+.daychip .up,.up{color:#5fd39d}.daychip .dn,.dn{color:#ff8a7a}
+.saved{position:relative}
+.saved .chip b{color:var(--gold)}.saved .chip[aria-expanded=true] b{color:#16120a}
+.savedp{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:min(440px,92vw);padding:14px;border:1px solid var(--line2);border-radius:16px;background:#12161d;box-shadow:0 20px 50px rgba(0,0,0,.6);display:grid;gap:10px}
+@media(max-width:700px){.savedp{left:auto;right:0}}
+.sp-add{display:flex;gap:8px}
+.sp-add input{flex:1;min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-size:13.5px}
+.sp-add input:focus{border-color:var(--gold);outline:none}
+.savedp .link{justify-self:start;font-size:13px}
+#savedList{display:grid;gap:8px;max-height:340px;overflow:auto}
+.sv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.svm b{font-size:14px;margin-right:6px}.svm small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.nw{display:inline-block;padding:1px 8px;border-radius:999px;background:#2b6a4c;color:#d8ffe9;font-size:11px;font-weight:800}
+.sva{display:flex;gap:4px}.sva .chip{min-height:32px;padding:4px 10px;font-size:12px}
+.bd.drop{background:#1d4d38;color:#bff2d6}
+.oldp{font-size:13px;color:var(--mut);margin-top:-8px}.oldp s{color:#8a909b}.oldp b{color:#5fd39d}
+/* харьцуулалт ★ */
+.cmpt td.win{background:rgba(201,164,92,.1);border-radius:10px;color:var(--gold);font-weight:700}
+.cmpt td.win small{display:block;font-size:10.5px;letter-spacing:.06em;color:var(--gold);font-weight:800;text-transform:uppercase}
+.cmpt td.cp{vertical-align:top;min-width:200px}
+.cmpt .ci{position:relative;margin-bottom:8px}.cmpt .ci img{max-width:none;width:100%}
+.cmpt .st{position:absolute;top:8px;left:8px;padding:2px 9px;border-radius:999px;background:var(--gold);color:#16120a;font-size:12px;font-weight:800}
+.cmpt td.cp>.st{position:static;display:inline-block;margin-bottom:6px}
+.cmpt .crumb{font-size:11.5px}.cmpt td.cp b{display:block;font-size:13.5px;margin:2px 0 4px}
+/* зах зээл */
+#mktDlg{width:min(720px,100vw)}
+.mkt{gap:12px}
+.mkt .mut{font-size:13px;color:var(--mut);margin:0}
+.mkseg{display:flex;flex-wrap:wrap;gap:8px}.mkseg .cmode{grid-template-columns:auto auto}.mkseg .cmode button{padding:0 16px}
+#mkList{display:grid;gap:8px;max-height:56vh;overflow:auto;padding-right:2px}
+.mcity{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
+.mcity summary,.mrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto 18px;gap:12px;align-items:center;padding:14px 16px 18px;cursor:pointer;list-style:none;width:100%;border:0;background:none;color:var(--ink);text-align:left}
+.mrow{border:1px solid var(--line);border-radius:14px;padding-bottom:14px}
+.mcity summary::-webkit-details-marker{display:none}
+.mn b{display:block;font-size:15px}.mn small{font-size:12px;color:var(--mut)}
+.mv{color:var(--gold);font-weight:800;white-space:nowrap}
+.ch{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--mut);white-space:nowrap}
+.ch.up{background:rgba(63,178,127,.15);color:#5fd39d}.ch.dn{background:rgba(214,83,63,.15);color:#ff8a7a}
+.ar{color:var(--mut)}
+.mb{position:absolute;left:16px;bottom:8px;height:3px;border-radius:3px;background:var(--gold);max-width:calc(100% - 32px)}
+.mz{padding:0 16px 12px;display:grid}
+.zr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;font-size:13.5px}
+.zr small{color:var(--mut)}.zr b{white-space:nowrap}.zr:hover{background:rgba(201,164,92,.05)}
+/* PDF / хэвлэх */
+.printview{display:none}
+@media print{
+  body.printing>*:not(#printView){display:none!important}
+  body.printing #printView{display:block!important;color:#111;font:11pt/1.45 Manrope,Arial,sans-serif}
+  .ph1{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a6a1e;padding-bottom:8px;margin-bottom:14px}
+  .ph1 h1{font-family:'Cormorant Garamond',serif;font-size:24pt;margin:0}.ph1 p{margin:2px 0 0;color:#555;font-size:9.5pt}
+  .ph1 .pc{text-align:right;font-size:10pt}.ph1 .pc b{color:#8a6a1e;font-size:12pt}
+  #printView h3{font-size:13pt;margin:14px 0 6px}#printView h3 small{font-weight:400;color:#666;font-size:9pt}
+  .pt{width:100%;border-collapse:collapse;font-size:9pt}
+  .pt th,.pt td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right;vertical-align:middle}
+  .pt th{background:#f3eee2;color:#5a4614}
+  .pt td:nth-child(3),.pt th:nth-child(3){text-align:left}
+  .pt img{width:60px;height:42px;object-fit:cover;border-radius:4px}
+  .pt small{color:#666}.pt tr{page-break-inside:avoid}
+  .pm{font-size:10pt;margin:6px 0 0}.pm b{color:#8a6a1e}
+  .pw{font-size:8.5pt;color:#555;margin:10px 0 0;border-left:2px solid #8a6a1e;padding-left:8px}
+  @page{margin:12mm}
+}

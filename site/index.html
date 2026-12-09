@@ -70,16 +70,25 @@
         <p class="eyebrow">Танд зориулсан сонголт</p>
         <h2 id="sTitle">Сонгосон зарууд</h2>
         <p class="mut" id="sSub"></p>
-        <div class="scta"><a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох · 9999-1067</a><button class="btn ghost pill" type="button" id="ctOpen">Холбоо барих</button></div>
+        <div class="scta"><a class="btn gold pill" href="tel:99991067"><svg class="i"><use href="#phone"/></svg>Үзлэг товлох · 9999-1067</a><button class="btn ghost pill" type="button" id="ctOpen">Холбоо барих</button><button class="btn ghost pill" type="button" id="sPdf">PDF татах</button></div>
       </div>
       <div class="fcard" id="fcard">
         <div class="frow1">
           <label class="sbox"><span class="g">⌕</span><input id="q" type="search" placeholder="Нэр, хаяг, дүүрэг, өрөө, ID-гаар хайх" aria-label="Хайх" autocomplete="off"></label>
           <button class="chip" type="button" id="bMap" aria-pressed="false">⌖ Газрын зураг</button>
+          <button class="chip" type="button" id="bMkt">▤ Зах зээл</button>
           <button class="chip" type="button" id="bMine" aria-pressed="false">Миний зарууд</button>
           <button class="chip" type="button" id="bFav" aria-pressed="false"><svg class="i hs"><use href="#heart"/></svg><span>Хадгалсан (<b id="nFav">0</b>)</span></button>
           <button class="chip" type="button" id="bHid" aria-pressed="false" title="Таны жагсаалтаас хассан зарууд — буцааж нэмж болно"><span>− Хассан (<b id="nHid">0</b>)</span></button>
           <button class="chip resetbtn" type="button" id="bReset">Цэвэрлэх</button>
+          <span class="daychip" id="dayChip"></span>
+          <div class="saved"><button class="chip" type="button" id="bSaved" aria-expanded="false">Миний хайлтууд <b id="nSaved">0</b> <small>▾</small></button>
+            <div class="savedp" id="savedP" hidden>
+              <div class="sp-add"><input id="reqTxt" type="text" placeholder="Харилцагчийн хүсэлт: Бат-д 3 өрөө, ХУД, 300 сая хүртэл"><button class="btn gold pill sm" type="button" id="reqAdd">Хадгалах</button></div>
+              <button class="link" type="button" id="saveCur">+ Одоогийн шүүлтүүрийг хадгалах</button>
+              <div id="savedList"></div>
+              <p class="note">Шинэ гэдэг нь сүүлд нээснээс хойш орсон зар. Энэ жагсаалт зөвхөн энэ browser-т хадгалагдана.</p>
+            </div></div>
         </div>
         <div class="fgrid">
           <div class="fg">
@@ -99,6 +108,7 @@
           <div class="fg"><div class="fh"><span>Зарласан огноо</span></div><div class="chips" id="cDate"></div><input type="date" id="fSince" hidden aria-label="Огнооноос хойш"></div>
           <div class="fg"><div class="fh"><span>Гэрээний төрөл</span></div><div class="chips" id="cEx"></div></div>
           <div class="fg"><div class="fh"><span>Төлөв</span></div><div class="chips" id="cSt"></div></div>
+          <div class="fg"><div class="fh"><span>Үнийн өөрчлөлт</span></div><div class="chips" id="cDrop"></div></div>
         </div>
       </div>
 
@@ -158,7 +168,7 @@
   <form id="aiForm"><textarea id="aiQ" rows="3" placeholder="Жишээ: Зайсанд 3 өрөө, 500 сая хүртэл, шинэ байр"></textarea>
   <div class="aiex" id="aiEx"></div><button class="btn gold pill">Хайх</button></form>
   <div id="aiRes" class="aires"></div></div></dialog>
-<div class="colbar" id="colBar" hidden><svg class="i"><use href="#link"/></svg><span id="colTxt"></span><button class="btn gold pill sm" type="button" id="colOpen">Холбоос үүсгэх</button><button class="link" type="button" id="colClear">Цэвэрлэх</button></div>
+<div class="colbar" id="colBar" hidden><span id="colTxt"></span><button class="btn gold pill sm" type="button" id="colOpen">Нэг холбоос үүсгэх</button><button class="btn ghost pill sm" type="button" id="selCmp">Харьцуулах</button><button class="btn ghost pill sm" type="button" id="selPdf">PDF татах</button><button class="link" type="button" id="colClear" title="Сонголтыг цэвэрлэх">✕</button></div>
 <dialog id="colDlg" aria-label="Холбоос үүсгэх"><div class="dwrap aiw"><button class="x" data-close>✕</button>
   <p class="eyebrow">Холбоос үүсгэх · 25 хүртэл зар</p><h2>Харилцагчид илгээх холбоос</h2>
   <div class="cmode" id="colMode"><button type="button" data-m="s" aria-pressed="true">Зарын холбоос</button><button type="button" data-m="r" aria-pressed="false">📊 Үнийн судалгаа (3–10 зар)</button></div>
@@ -169,8 +179,16 @@
   <div class="cta2"><button class="btn gold pill" type="button" id="colCopy"><svg class="i"><use href="#link"/></svg>Хуулах</button><button class="btn ghost pill" type="button" id="colShare">Хуваалцах</button><a class="btn ghost pill" id="colGo" target="_blank" rel="noopener">Нээж харах</a></div>
   <p class="note">Харилцагчийн хуудсан дээр: «Та бусад үл хөдлөх хөрөнгийн мэдээлэл авахыг хүсвэл 99991067 дугаарт холбогдоорой. Баярлалаа.»</p>
 </div></dialog>
-<div class="cmpbar" id="cmpBar" hidden><span id="cmpTxt"></span><button class="btn gold pill sm" type="button" id="cmpOpen">Харьцуулах</button><button class="link" type="button" id="cmpClear">Цэвэрлэх</button></div>
+
 <button class="fab" type="button" id="fab" aria-label="Ухаалаг хайлт">✦</button>
+<dialog id="mktDlg" aria-label="Зах зээлийн судалгаа"><div class="dwrap aiw mkt"><button class="x" data-close>✕</button>
+  <p class="eyebrow">Зах зээлийн судалгаа</p><h2 id="mkTitle">Орон сууц · Худалдаа</h2>
+  <p class="mut" id="mkSub"></p>
+  <div class="mkseg"><div class="cmode" id="mkDeal"><button type="button" data-v="s" aria-pressed="true">Худалдаа</button><button type="button" data-v="r" aria-pressed="false">Түрээс</button></div><div class="cmode" id="mkCat"><button type="button" data-v="apt" aria-pressed="true">Орон сууц</button><button type="button" data-v="house" aria-pressed="false">Хаус / вилла</button></div></div>
+  <label class="sbox"><span class="g">⌕</span><input id="mkQ" type="search" placeholder="Хотхон, байршил хайх (River garden, Зайсан…)" autocomplete="off"></label>
+  <div id="mkList"></div>
+</div></dialog>
+<div id="printView" class="printview" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 <script src="app.js?v=__V__" defer></script>
 </body>
