@@ -780,26 +780,39 @@ function runTodo() {
   let raw = decodeURIComponent(h[1]).split(/\n+/).map(l => l.trim()); const ci = raw.findIndex(l => /^(completed|дууссан)$/i.test(l)); if (ci >= 0) raw = raw.slice(0, ci);
   const lines = [...new Set(raw.filter(Boolean))];
   const st = store.get('mk_todo', { seen: {} }), now = Date.now() / 1000, seen = {};
-  const out = []; let nNew = 0, nReq = 0, nFresh = 0;
+  const R = [];
   for (const l of lines) {
-    const { s: f, got } = parseReq(l); if (!isReqF(l, f)) continue; nReq++;
-    const M = matchOf(f).sort((a, b) => b.fs - a.fs), prev = st.seen[l];
-    seen[l] = now;
-    const lk = L => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8,11}\b/g, '').trim().slice(0, 60));
-    const N = prev ? M.filter(o => o.fs > prev) : [];
-    if (!prev) nFresh++; nNew += N.length;
-    const head = !prev ? '📌 ШИНЭ ХҮСЭЛТ' : N.length ? `🆕 ${N.length} ШИНЭ ЗАР` : '✓';
-    let blk = `${head} · ${l}\n   ${got.join(' · ')}\n   Нийт ${M.length} тохирох зар${M.length ? ' → ' + lk(M) : ''}`;
-    if (N.length) blk += '\n' + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? '/сар' : ''}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   Шинэ зарууд → ${lk(N)}`;
-    out.push({ blk, w: N.length ? 0 : !prev ? 1 : 2 });
+    const { s: f, got } = parseReq(l); if (!isReqF(l, f)) continue;
+    R.push({ l, f, got, prev: st.seen[l], M: matchOf(f).sort((a, b) => b.fs - a.fs) }); seen[l] = now;
     if (!REQ.some(r => r.text === l)) REQ.push({ name: l, text: l, f, src: 'todo', created: now, seen: now });
   }
-  out.sort((a, b) => a.w - b.w);
   REQ = REQ.filter(r => r.src !== 'todo' || lines.includes(r.text)); saveReq();
   store.set('mk_todo', { seen, t: now });
-  const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout'; box.dataset.new = nNew; box.dataset.req = nReq; box.dataset.items = nNew + nFresh;
-  const ign = lines.length - nReq;
-  box.innerHTML = `<h3>To Do тулгалт · ${nReq} хүсэлт${nNew ? ` · 🆕 ${nNew} шинэ зар` : ''}${nFresh ? ` · 📌 ${nFresh} шинэ хүсэлт` : ''}</h3><pre>${linkify(out.map(x => x.blk).join('\n\n') || 'To Do-д хүсэлт олдсонгүй. Мөрөнд дүүрэг эсвэл өрөө + үнэ бичнэ үү (жишээ: bzd 2 uruu 100-200).')}</pre>${ign ? `<p class="note">${ign} мөр хүсэлт биш тул алгаслаа (дүүрэг/өрөө/үнэ алга).</p>` : ''}`;
+  const ign = lines.length - R.length;
+  const lk = (L, l) => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8,11}\b/g, '').trim().slice(0, 60));
+  const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout';
+  let per = 0; // 0 = бүгд, эсвэл хоног
+  const render = () => {
+    let nNew = 0, nFresh = 0;
+    const out = R.map(r => {
+      const M = per ? r.M.filter(o => o.days <= per) : r.M, N = r.prev ? M.filter(o => o.fs > r.prev) : [];
+      if (!r.prev) nFresh++; nNew += N.length;
+      const head = !r.prev ? '📌 ШИНЭ ХҮСЭЛТ' : N.length ? `🆕 ${N.length} ШИНЭ ЗАР` : '✓';
+      let blk = `${head} · ${r.l}\n   ${r.got.join(' · ')}\n   ${per ? `Сүүлийн ${per === 7 ? '7 хоногт' : per === 30 ? '1 сард' : '3 сард'} зарласан` : 'Нийт'} ${M.length} тохирох зар${M.length ? ' → ' + lk(M, r.l) : ''}`;
+      if (N.length) blk += '\n' + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? '/сар' : ''}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   Шинэ зарууд → ${lk(N, r.l)}`;
+      return { blk, w: N.length ? 0 : !r.prev ? 1 : 2 };
+    }).sort((a, b) => a.w - b.w);
+    box.dataset.new = nNew; box.dataset.req = R.length; box.dataset.items = nNew + nFresh;
+    box.innerHTML = `<button class="tdx" type="button" title="Хаах — хүсэлтүүдийг цэвэрлэнэ" aria-label="Хаах">−</button>
+      <h3>To Do тулгалт · ${R.length} хүсэлт${nNew ? ` · 🆕 ${nNew} шинэ зар` : ''}${nFresh ? ` · 📌 ${nFresh} шинэ хүсэлт` : ''}</h3>
+      <div class="tdper">${[[0, 'Бүгд'], [7, 'Сүүлийн 7 хоног'], [30, '1 сар'], [90, '3 сар']].map(([v, t]) => `<button class="chip" type="button" data-per="${v}" aria-pressed="${per === v}">${t}</button>`).join('')}</div>
+      <pre>${linkify(out.map(x => x.blk).join('\n\n') || 'To Do-д хүсэлт олдсонгүй. Мөрөнд дүүрэг эсвэл өрөө + үнэ бичнэ үү (жишээ: bzd 2 uruu 100-200).')}</pre>${ign ? `<p class="note">${ign} мөр хүсэлт биш тул алгаслаа (дүүрэг/өрөө/үнэ алга).</p>` : ''}`;
+  };
+  render();
+  box.addEventListener('click', e => {
+    const p = e.target.closest('[data-per]'); if (p) { per = +p.dataset.per; render(); return; }
+    if (e.target.closest('.tdx')) { REQ = REQ.filter(r => r.src !== 'todo'); saveReq(); box.remove(); toast('To Do тулгалтыг хаалаа'); }
+  });
   document.querySelector('#listings').before(box); box.scrollIntoView();
   history.replaceState(null, '', location.pathname);
 }
