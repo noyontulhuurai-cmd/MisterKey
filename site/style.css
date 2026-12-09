@@ -556,3 +556,4 @@ dialog{background:rgba(18,18,24,.94);backdrop-filter:blur(20px);border:1px solid
 .lin,.ltag,.lcta{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.ltag{animation-delay:.25s}.lcta{animation-delay:.45s}
 .ihero::after{background:linear-gradient(180deg,transparent 0%,rgba(10,10,15,.35) 65%,var(--bg) 100%)}
 @media(prefers-reduced-motion:reduce){.landing::after,.ihero::before,.landing::before,.lin,.ltag,.lcta{animation:none!important}}
+.todoout pre a{color:var(--gold);font-weight:700}.todoout .note{margin:10px 0 0}

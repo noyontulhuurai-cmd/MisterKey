@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="style.css?v=__V__">
 <script>
 // Шинэ хувилбар гарсан бол хуучин cache-ийг алгасаж шууд шинэчилнэ
-(function(){var V='__V__';if(V.indexOf('__')===0)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(t&&t!==V){var k='mk_rl_'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}var u=new URLSearchParams(location.search);u.set('v',t);location.replace(location.pathname+'?'+u.toString()+location.hash)}}).catch(function(){})})();
+(function(){var V='__V__';if(V.indexOf('__')===0||location.hash.indexOf('#todo=')===0)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(t&&t!==V){var k='mk_rl_'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}var u=new URLSearchParams(location.search);u.set('v',t);location.replace(location.pathname+'?'+u.toString()+location.hash)}}).catch(function(){})})();
 </script>
 </head>
 <body>

@@ -773,27 +773,33 @@ $('#savedList').addEventListener('click', e => {
 $('#nSaved').textContent = REQ.length;
 
 // ---- To Do тулгалт: #todo=<мөрүүд> (Claude-ын хуваарьт ажил To Do-оос уншаад нээнэ) ----
+const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">холбоос ↗</a>');
 const isReqF = (t, f) => /\d/.test(t) && (f.cities.length || f.rooms.length) && (f.pmax || f.pmin || f.rooms.length);
 function runTodo() {
   const h = location.hash.match(/^#todo=(.*)$/s); if (!h) return;
   let raw = decodeURIComponent(h[1]).split(/\n+/).map(l => l.trim()); const ci = raw.findIndex(l => /^(completed|дууссан)$/i.test(l)); if (ci >= 0) raw = raw.slice(0, ci);
   const lines = [...new Set(raw.filter(Boolean))];
   const st = store.get('mk_todo', { seen: {} }), now = Date.now() / 1000, seen = {};
-  const out = []; let nNew = 0, nReq = 0;
+  const out = []; let nNew = 0, nReq = 0, nFresh = 0;
   for (const l of lines) {
     const { s: f, got } = parseReq(l); if (!isReqF(l, f)) continue; nReq++;
     const M = matchOf(f).sort((a, b) => b.fs - a.fs), prev = st.seen[l];
     seen[l] = now;
-    const lk = L => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8}\b/g, '').trim().slice(0, 60));
-    if (!prev) out.push(`📌 ШИНЭ ХҮСЭЛТ: ${l}\n   ${got.join(' · ')}\n   ${M.length ? `Одоо ${M.length} тохирох зар → ${lk(M)}` : 'Одоогоор тохирох зар алга'}`);
-    else { const N = M.filter(o => o.fs > prev); if (N.length) { nNew += N.length; out.push(`🆕 ${N.length} ШИНЭ ЗАР: ${l}\n` + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? "/сар" : ""}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   → ${lk(N)}`); } }
-    // Миний хайлтууд-д мөн хадгална
+    const lk = L => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8,11}\b/g, '').trim().slice(0, 60));
+    const N = prev ? M.filter(o => o.fs > prev) : [];
+    if (!prev) nFresh++; nNew += N.length;
+    const head = !prev ? '📌 ШИНЭ ХҮСЭЛТ' : N.length ? `🆕 ${N.length} ШИНЭ ЗАР` : '✓';
+    let blk = `${head} · ${l}\n   ${got.join(' · ')}\n   Нийт ${M.length} тохирох зар${M.length ? ' → ' + lk(M) : ''}`;
+    if (N.length) blk += '\n' + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? '/сар' : ''}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   Шинэ зарууд → ${lk(N)}`;
+    out.push({ blk, w: N.length ? 0 : !prev ? 1 : 2 });
     if (!REQ.some(r => r.text === l)) REQ.push({ name: l, text: l, f, src: 'todo', created: now, seen: now });
   }
+  out.sort((a, b) => a.w - b.w);
   REQ = REQ.filter(r => r.src !== 'todo' || lines.includes(r.text)); saveReq();
   store.set('mk_todo', { seen, t: now });
-  const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout'; box.dataset.new = nNew; box.dataset.req = nReq; box.dataset.items = out.length;
-  box.innerHTML = `<h3>To Do тулгалт · ${nReq} хүсэлт · ${out.length ? out.length + ' мэдэгдэх зүйл' : 'шинэ зүйл алга'}</h3><pre>${esc(out.join('\n\n') || 'Шинэ тохирох зар алга.')}</pre>`;
+  const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout'; box.dataset.new = nNew; box.dataset.req = nReq; box.dataset.items = nNew + nFresh;
+  const ign = lines.length - nReq;
+  box.innerHTML = `<h3>To Do тулгалт · ${nReq} хүсэлт${nNew ? ` · 🆕 ${nNew} шинэ зар` : ''}${nFresh ? ` · 📌 ${nFresh} шинэ хүсэлт` : ''}</h3><pre>${linkify(out.map(x => x.blk).join('\n\n') || 'To Do-д хүсэлт олдсонгүй. Мөрөнд дүүрэг эсвэл өрөө + үнэ бичнэ үү (жишээ: bzd 2 uruu 100-200).')}</pre>${ign ? `<p class="note">${ign} мөр хүсэлт биш тул алгаслаа (дүүрэг/өрөө/үнэ алга).</p>` : ''}`;
   document.querySelector('#listings').before(box); box.scrollIntoView();
   history.replaceState(null, '', location.pathname);
 }
