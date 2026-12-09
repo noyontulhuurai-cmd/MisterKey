@@ -143,7 +143,7 @@ export function transform(list, lk) {
       num(c.YearBuilt), c.OrigListingDate || 0, imgs[0] || '', imgs.length,
       c.AgentId === MY_AGENT_ID ? 1 : 0, title,
       coords[1] ? +(+coords[1]).toFixed(5) : null, coords[0] ? +(+coords[0]).toFixed(5) : null,
-      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, c.ListingStatusUID || 160, c.MarketStatusUID === 5521 ? -1 : 0, 0, 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
+      rent ? 'сар' : '', 0, c.AgentId || 0, c.ContractTypeUID === 25 ? 1 : 0, c.MLSID, c.ListingStatusUID || 160, c.MarketStatusUID === 5521 ? -1 : 0, 0, 0, c.ListingCurrency && c.ListingCurrency !== 'MNT' ? (c.ListingPrice || 0) : 0, // 0 = идэвхтэй; remax.mn-ийн хугацааны шошго буруу байдаг тул бүх түрээсийг сараар харуулна
     ]);
     details[hash(id)][id] = { d: desc.slice(0, 4000), l: loc.slice(0, 1500), i: imgs, b: num(c.NumberOfBedrooms), w: num(c.NumberOfBathrooms), f: feat(c.ListingFeatures) };
   }
@@ -151,7 +151,7 @@ export function transform(list, lk) {
   return { types, rows, details };
 }
 
-const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls', 'st', 'pd', 'pdt', 'fs'];
+const COLS = ['id', 'rent', 'type', 'price', 'area', 'rooms', 'floor', 'floors', 'prov', 'city', 'zone', 'complex', 'year', 'listed', 'img', 'imgs', 'mine', 'title', 'lat', 'lng', 'per', 'gone', 'ag', 'ex', 'mls', 'st', 'pd', 'pdt', 'fs', 'np'];
 const GONE = COLS.indexOf('gone');
 const KEEP_DAYS = 180; // идэвхгүй болсон зарыг хэдэн хоног хадгалах
 const PREV_URL = process.env.PREV_URL || 'https://noyontulhuurai-cmd.github.io/MisterKey/data/';
@@ -201,7 +201,11 @@ function mergeHistory(rows, details, types, prev) {
     r[FS] = p ? (pc.fs != null && p[pc.fs] ? p[pc.fs] : (r[LI] || now)) : now;
     if (!p) continue;
     const pPrice = p[pc.price], pPd = pc.pd != null ? p[pc.pd] : 0, pPdt = pc.pdt != null ? p[pc.pdt] : 0;
-    if (r[PR] > 0 && pPrice > 0 && r[PR] < pPrice * 0.995) { r[PD] = Math.max(pPd > 0 ? pPd : 0, pPrice); r[PDT] = now; drops++; }
+    // Валютаар (USD гэх мэт) үнэлсэн зар: ханшийн хэлбэлзлийг бууралт гэж тоолохгүй — өөрийн валютаар нь харьцуулна
+    const NP = COLS.indexOf('np'), cNp = r[NP], pNp = pc.np != null ? p[pc.np] : null;
+    const fell = cNp ? (pNp > 0 && cNp < pNp * 0.995) : (!pNp && r[PR] > 0 && pPrice > 0 && r[PR] < pPrice * 0.995);
+    if (cNp && !(pNp > 0)) { if (pPd > 0 && r[PR] < pPd) { r[PD] = pPd; r[PDT] = pPdt; } continue; }
+    if (fell) { r[PD] = Math.max(pPd > 0 ? pPd : 0, pPrice); r[PDT] = now; drops++; }
     else if (pPd > 0 && r[PR] > 0 && r[PR] < pPd) { r[PD] = pPd; r[PDT] = pPdt; }
     else if (pPd === -1 && r[PD] !== -1 && r[PR] === pPrice) { r[PD] = -1; r[PDT] = pPdt; }
   }

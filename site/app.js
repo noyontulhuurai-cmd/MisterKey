@@ -634,8 +634,10 @@ function parseReq(txt) {
   // үнэ: тоо = сая (тэрбум: t/т/тэрбум). "100-200", "1.5-2 say", "300с", "1.2t"
   if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|sayd|saind|сая|саяд|сайд|сая-д|saya|s|с|сд|д|d|sd|тэрбум|тэрбумд|тэр|terbum|terbumd|tr|t|т|тд|td|tbd|сая₮|₮)?(?=\s)/))) {
     let k = /^(тэрбум|тэрбумд|тэр|terbum|terbumd|tr|t|т|тд|td|tbd)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
+    // "700-1t": эхний тоо хоёр дахь тэрбумаас их бол эхнийх нь сая (700 сая – 1 тэрбум)
+    let ka = k; if (k === 1000 && b != null && a > b) ka = 1;
     if (!m[3] && a >= 1e5) { a /= 1e6; if (b != null) b /= 1e6; } // 1500000-2000000 гэж бичвэл
-    if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${fmtM(a * k)}–${fmtM(b * k)}${s.deal === '1' ? '/сар' : ''}`); }
+    if (b != null) { s.pmin = String(a * ka); s.pmax = String(b * k); got.push(`${fmtM(a * ka)}–${fmtM(b * k)}${s.deal === '1' ? '/сар' : ''}`); }
     else { s.pmax = String(a * k); got.push(`${fmtM(a * k)} хүртэл${s.deal === '1' ? '/сар' : ''}`); }
     // 20 саяас бага үнэтэй байр худалдахгүй → түрээс гэж үзнэ
     if (s.deal === '0' && +s.pmax && +s.pmax < 20) { s.deal = '1'; got[0] = 'Түрээслэх'; got[got.length - 1] += '/сар'; }
