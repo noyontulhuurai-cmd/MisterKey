@@ -608,7 +608,7 @@ function smartParse(txt) {
 // ---- Богино хүсэлт: "bzd 2 uruu 100-200", "HUD 3uruu 1,5-2 say rent" (латин/кирилл) ----
 const CYR2LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: 'i', э: 'e', ю: 'yu', я: 'ya' };
 const skel = x => String(x || '').toLowerCase().replace(/[а-яёөү]/g, c => CYR2LAT[c] ?? c).replace(/kh/g, 'h').replace(/w/g, 'v').replace(/ch/g, '§').replace(/ts|tz|c/g, 'ts').replace(/§/g, 'ch').replace(/y/g, 'i').replace(/u/g, 'o').replace(/(.)\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
-const RQ_STOP = new Set(('avna avah avii avya zarna zarah uzne uzeh uzuuleh uzuulne belen belend ipotek ipoteek hiine hiih bichleg list ahin mar ued process bank duun ah ahn egch umnu omno oir oiroltsoo havitsaa havisaa hurtel hurtl deesh horoolol horoo duureg bair bairand uruu oroo sai sa tug tugrug mnt shine huuchin zaaval yaraltai tsag heleegui heleh').split(' ').map(w => skel(w)));
+const RQ_STOP = new Set(('avna avah avii avya zarna zarah uzne uzeh uzuuleh uzuulne belen belend ipotek ipoteek hiine hiih bichleg list ahin mar ued process bank duun ah ahn egch umnu omno oir oiroltsoo havitsaa havisaa hurtel hurtl deesh horoolol horoo duureg bair bairand uruu oroo sai sa tug tugrug mnt shine huuchin zaaval yaraltai tsag heleegui heleh zaluu zalu avsan bankaar bankar zarad zarna hun horoolold odoo aav eej eejn deerh deer dahi neg nar bd hiisen geree gereelne tolbor').split(' ').map(w => skel(w)));
 const RQ_D = [['Хан-Уул', /^(худ|hud|khud|xud|ху|хануул|хан-уул|khanuul|khan-uul|hanuul|han-uul)$/], ['Баянзүрх', /^(бзд|bzd|баянзүрх|bayanzurkh|bayanzurh|bayanzvrh)$/], ['Сүхбаатар', /^(сбд|sbd|сүхбаатар|sukhbaatar|suhbaatar|svhbaatar)$/],
   ['Чингэлтэй', /^(чд|chd|чингэлтэй|chingeltei)$/], ['Баянгол', /^(бгд|bgd|баянгол|bayangol)$/], ['Сонгинохайрхан', /^(схд|shd|skhd|sxd|сонгинохайрхан|songinokhairkhan|songino)$/], ['Налайх', /^(нд|nd|налайх|nalaikh|nalaih)$/]];
 function parseReq(txt) {
@@ -618,7 +618,8 @@ function parseReq(txt) {
   let m;
   if (take(/\s(rent|түрээс\S*|түр|tur|turees\S*|t[uü]r[eө]{0,2}s\S*)(?=\s)/)) { s.deal = '1'; got.push('Түрээслэх'); } else { s.deal = '0'; got.push('Худалдан авах'); take(/\s(sale|buy|авна|худалд\S*)(?=\s)/); }
   if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(?:m2|м2|м²|мкв|mkv|кв|kv|mkb)(?=\s)/))) { s.amin = m[2] ? m[1] : m[1]; s.amax = m[2] || ''; got.push(m[2] ? `${m[1]}–${m[2]} м²` : `${m[1]}+ м²`); }
-  if ((m = take(/\s([1-9])(?:-([1-9]))?\s*(?:uruu\S*|өрөө\S*|oroo\S*|urru\S*|room\S*|өр|ur|ө|o|r)(?=\s)/))) { for (let i = +m[1]; i <= +(m[2] || m[1]); i++) s.rooms.push(i >= 5 ? '5' : String(i)); s.rooms = [...new Set(s.rooms)]; got.push((m[2] ? m[1] + '–' + m[2] : m[1]) + ' өрөө'); }
+  t = t.replace(/\s(neg|нэг)\s+(?=(uruu|өрөө|oroo))/g, ' 1 ').replace(/\s(hoyor|hoyr|хоёр)\s+(?=(uruu|өрөө|oroo))/g, ' 2 ').replace(/\s(gurav|gurvan|гурав|гурван)\s+(?=(uruu|өрөө|oroo))/g, ' 3 ').replace(/\s(duruv|durvun|дөрөв|дөрвөн)\s+(?=(uruu|өрөө|oroo))/g, ' 4 ');
+  while ((m = take(/\s([1-9])(?:\s*[-/ ]\s*([1-9]))?\s*(?:uruu\S*|өрөө\S*|oroo\S*|urru\S*|room\S*|өр|ur|ө|o|r)(?=\s)/))) { for (let i = +m[1]; i <= +(m[2] || m[1]); i++) s.rooms.push(i >= 5 ? '5' : String(i)); s.rooms = [...new Set(s.rooms)]; got.push((m[2] ? m[1] + '–' + m[2] : m[1]) + ' өрөө'); }
   const hl = []; t = t.replace(/\s(\d{1,2})\s*-?\s*(?:р|r)?\s*(?:хороолол\S*|horoolol\S*|horolol\S*)(?=\s)/g, (a, n) => { hl.push(n + ' r horolol'); return ' '; });
   // дүүрэг (+ хороо: bzd26, бзд-26, 26-р хороо / 26khoroo)
   let city = '';
