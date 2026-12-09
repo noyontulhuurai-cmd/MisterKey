@@ -535,3 +535,24 @@ dialog{background:rgba(18,18,24,.94);backdrop-filter:blur(20px);border:1px solid
 .live .dot{width:8px;height:8px;border-radius:50%;background:#E5172B;flex:none;animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,23,43,.7)}60%{box-shadow:0 0 0 8px rgba(229,23,43,0)}}
 @media(prefers-reduced-motion:reduce){.live .dot{animation:none}}
+
+/* ===== Толгой баннер: брэндийн өнгө (хар + улаан/цэнхэр гэрэл, алтан неон, улаан→цэнхэр шугам) ===== */
+.landing,.ihero{background:#0A0A0F}
+.landing::after,.ihero::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(42% 55% at 12% 18%,rgba(229,23,43,.55),transparent 70%),radial-gradient(45% 60% at 90% 88%,rgba(43,91,255,.55),transparent 70%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px),#0A0A0F;animation:bannerGlow 16s ease-in-out infinite alternate}
+.ihero::before{z-index:0}
+@keyframes bannerGlow{0%{background-position:0 0,0 0,0 0}100%{background-position:6vw 4vh,-6vw -5vh,0 0}}
+.landing::before{background:linear-gradient(90deg,transparent 0%,rgba(255,74,92,.55) 10%,#FF4A5C 30%,#FFF4D6 50%,#7B9BFF 70%,rgba(123,155,255,.55) 90%,transparent 100%);box-shadow:0 0 14px rgba(255,74,92,.6),0 0 34px rgba(123,155,255,.45);transform-origin:center;animation:lineDraw 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lineDraw{from{transform:translateY(-1px) scaleX(0)}to{transform:translateY(-1px) scaleX(1)}}
+.lflare{background:radial-gradient(30% 100% at 35% 100%,rgba(255,74,92,.32),transparent 70%),radial-gradient(30% 100% at 65% 100%,rgba(123,155,255,.32),transparent 70%)}
+.neon{color:#FFF6DA;text-shadow:0 0 2px #fff,0 0 8px #FFE7A3,0 0 16px #FFBF00,0 0 32px #FFBF00,0 0 60px rgba(255,170,0,.7),0 0 110px rgba(229,23,43,.45)}
+@keyframes flick{0%,18%,22%,25%,53%,57%,100%{opacity:1}20%,24%,55%{opacity:.6}}
+.landing h1{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:.06em}
+.ltag{color:#F1EFE9;text-shadow:none;letter-spacing:.38em}
+.ltag i{color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text}
+.btn.neonbtn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#F1EFE9;box-shadow:none;backdrop-filter:blur(10px)}
+.btn.neonbtn:hover{background:rgba(255,191,0,.12);border-color:#FFBF00;color:#FFBF00;box-shadow:0 0 22px rgba(255,191,0,.3)}
+.lin,.ltag,.lcta{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}.ltag{animation-delay:.25s}.lcta{animation-delay:.45s}
+.ihero::after{background:linear-gradient(180deg,transparent 0%,rgba(10,10,15,.35) 65%,var(--bg) 100%)}
+@media(prefers-reduced-motion:reduce){.landing::after,.ihero::before,.landing::before,.lin,.ltag,.lcta{animation:none!important}}
