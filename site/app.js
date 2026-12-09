@@ -606,16 +606,20 @@ function smartParse(txt) {
   return { s, got };
 }
 // ---- Богино хүсэлт: "bzd 2 uruu 100-200", "HUD 3uruu 1,5-2 say rent" (латин/кирилл) ----
+const CYR2LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: 'i', э: 'e', ю: 'yu', я: 'ya' };
+const skel = x => String(x || '').toLowerCase().replace(/[а-яёөү]/g, c => CYR2LAT[c] ?? c).replace(/kh/g, 'h').replace(/w/g, 'v').replace(/ch/g, '§').replace(/ts|tz|c/g, 'ts').replace(/§/g, 'ch').replace(/y/g, 'i').replace(/u/g, 'o').replace(/(.)\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
+const RQ_STOP = new Set(('avna avah avii avya zarna zarah uzne uzeh uzuuleh uzuulne belen belend ipotek ipoteek hiine hiih bichleg list ahin mar ued process bank duun ah ahn egch umnu omno oir oiroltsoo havitsaa havisaa hurtel hurtl deesh horoolol horoo duureg bair bairand uruu oroo sai sa tug tugrug mnt shine huuchin zaaval yaraltai tsag heleegui heleh').split(' ').map(w => skel(w)));
 const RQ_D = [['Хан-Уул', /^(худ|hud|khud|xud|ху|хануул|хан-уул|khanuul|khan-uul|hanuul|han-uul)$/], ['Баянзүрх', /^(бзд|bzd|баянзүрх|bayanzurkh|bayanzurh|bayanzvrh)$/], ['Сүхбаатар', /^(сбд|sbd|сүхбаатар|sukhbaatar|suhbaatar|svhbaatar)$/],
   ['Чингэлтэй', /^(чд|chd|чингэлтэй|chingeltei)$/], ['Баянгол', /^(бгд|bgd|баянгол|bayangol)$/], ['Сонгинохайрхан', /^(схд|shd|skhd|sxd|сонгинохайрхан|songinokhairkhan|songino)$/], ['Налайх', /^(нд|nd|налайх|nalaikh|nalaih)$/]];
 function parseReq(txt) {
   const s = S0(), got = []; s.st = '1';
-  let t = ' ' + txt.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[,;:/]+/g, ' ').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-') + ' ';
+  let t = ' ' + txt.toLowerCase().replace(/\b\d{8}\b/g, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/[,;:/]+/g, ' ').replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-') + ' ';
   const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
   let m;
   if (take(/\s(rent|түрээс\S*|түр|tur|turees\S*|t[uü]r[eө]{0,2}s\S*)(?=\s)/)) { s.deal = '1'; got.push('Түрээслэх'); } else { s.deal = '0'; got.push('Худалдан авах'); take(/\s(sale|buy|авна|худалд\S*)(?=\s)/); }
   if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(?:m2|м2|м²|мкв|mkv|кв|kv|mkb)(?=\s)/))) { s.amin = m[2] ? m[1] : m[1]; s.amax = m[2] || ''; got.push(m[2] ? `${m[1]}–${m[2]} м²` : `${m[1]}+ м²`); }
-  if ((m = take(/\s([1-9])(?:-([1-9]))?\s*(?:uruu|өрөө|oroo|urru|room|өр|ur|ө|o|r)(?=\s)/))) { for (let i = +m[1]; i <= +(m[2] || m[1]); i++) s.rooms.push(i >= 5 ? '5' : String(i)); s.rooms = [...new Set(s.rooms)]; got.push((m[2] ? m[1] + '–' + m[2] : m[1]) + ' өрөө'); }
+  if ((m = take(/\s([1-9])(?:-([1-9]))?\s*(?:uruu\S*|өрөө\S*|oroo\S*|urru\S*|room\S*|өр|ur|ө|o|r)(?=\s)/))) { for (let i = +m[1]; i <= +(m[2] || m[1]); i++) s.rooms.push(i >= 5 ? '5' : String(i)); s.rooms = [...new Set(s.rooms)]; got.push((m[2] ? m[1] + '–' + m[2] : m[1]) + ' өрөө'); }
+  const hl = []; t = t.replace(/\s(\d{1,2})\s*-?\s*(?:р|r)?\s*(?:хороолол\S*|horoolol\S*|horolol\S*)(?=\s)/g, (a, n) => { hl.push(n + ' r horolol'); return ' '; });
   // дүүрэг (+ хороо: bzd26, бзд-26, 26-р хороо / 26khoroo)
   let city = '';
   t = t.replace(/\s(\S+?)-?(\d{1,2})?(?=\s)/g, (all, w, n) => { if (city) return all; const d = RQ_D.find(([, re]) => re.test(w)); if (!d) return all; city = d[0]; if (n) s.zones.push(`${city}|${+n}-р хороо`); return ' '; });
@@ -625,14 +629,15 @@ function parseReq(txt) {
   if (!s.cats.length) s.cats = ['apt']; got.push(s.cats.map(c => CATS.find(x => x[0] === c)[1]).join('/'));
   if (take(/\s(↓|buursan|буурсан)(?=\s)/)) { s.drop = '1'; got.push('үнэ буурсан'); }
   // үнэ: тоо = сая (тэрбум: t/т/тэрбум). "100-200", "1.5-2 say", "300с", "1.2t"
-  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|сая|s|с|тэрбум|terbum|tr|t|т|сая₮|₮)?(?=\s)/))) {
-    let k = /^(тэрбум|terbum|tr|t|т)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
+  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|сая|saya|s|с|сд|сая-д|д|d|sd|тэрбум|terbum|tr|t|т|тд|td|сая₮|₮)?(?=\s)/))) {
+    let k = /^(тэрбум|terbum|tr|t|т|тд|td)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
     if (!m[3] && a >= 1e5) { a /= 1e6; if (b != null) b /= 1e6; } // 1500000-2000000 гэж бичвэл
     if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${a * k}–${b * k} сая${s.deal === '1' ? '/сар' : ''}`); }
     else { s.pmax = String(a * k); got.push(`${a * k} сая хүртэл${s.deal === '1' ? '/сар' : ''}`); }
   }
-  s.q = norm(t.replace(/\s(say|сая|uruu|өрөө|khoroo|хороо|дүүрэг|duureg|horoo)(?=\s)/g, ' ')).split(' ').filter(w => w.length > 2 && !/^\d+$/.test(w)).join(' ');
-  if (s.q) got.push(`"${s.q}"`);
+  // үлдсэн үгс = байршил/хотхоны сэжүүр (латин/кирилл), аль нэг нь таарвал болно
+  s.loc = [...hl, ...new Set(skel(t).split(' ').filter(w => w.length >= 4 && !/\d/.test(w) && !RQ_STOP.has(w)))].slice(0, 4);
+  if (s.loc.length) got.push('📍 ' + s.loc.map(w => w.replace(' r horolol', '-р хороолол')).join('/'));
   return { s, got };
 }
 $('#aiForm').addEventListener('submit', e => {
@@ -732,7 +737,7 @@ function filterOnly() {
   return ALL.filter(o => !hidden.has(o.id) && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat)) && (!floors.size || floors.has(o.fl))
     && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm))
     && (S.st === '' ? o.act : (S.st === '1') === o.act) && (!S.drop || o.drop) && (S.ex === '' || (S.ex === '1') === !!o.ex) && o.days <= maxDays
-    && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && (!S.mine || o.mine) && toks.every(w => o.s.includes(w)));
+    && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && (!S.mine || o.mine) && toks.every(w => o.s.includes(w)) && (!S.loc?.length || S.loc.some(w => (o.sk ??= skel(o.s)).includes(w))));
 }
 const sumOf = f => { const p = []; if (f.deal) p.push(f.deal === '1' ? 'Түрээслэх' : 'Худалдан авах'); if (f.cats?.length) p.push(f.cats.map(c => (CATS.find(x => x[0] === c) || [, c])[1]).join('/'));
   if (f.rooms?.length) p.push(f.rooms.map(r => r === '5' ? '5+' : r).join(',') + ' өрөө'); if (f.zones?.length) p.push(f.zones.map(z => z.split('|')[1]).join(', ')); else if (f.cities?.length) p.push(f.cities.join(', '));
@@ -764,5 +769,30 @@ $('#savedList').addEventListener('click', e => {
 });
 $('#nSaved').textContent = REQ.length;
 
-load();
+// ---- To Do тулгалт: #todo=<мөрүүд> (Claude-ын хуваарьт ажил To Do-оос уншаад нээнэ) ----
+const isReqF = (t, f) => /\d/.test(t) && (f.cities.length || f.rooms.length) && (f.pmax || f.pmin || f.rooms.length);
+function runTodo() {
+  const h = location.hash.match(/^#todo=(.*)$/s); if (!h) return;
+  const lines = [...new Set(decodeURIComponent(h[1]).split(/\n+/).map(l => l.trim()).filter(Boolean))];
+  const st = store.get('mk_todo', { seen: {} }), now = Date.now() / 1000, seen = {};
+  const out = []; let nNew = 0, nReq = 0;
+  for (const l of lines) {
+    const { s: f, got } = parseReq(l); if (!isReqF(l, f)) continue; nReq++;
+    const M = matchOf(f).sort((a, b) => b.fs - a.fs), prev = st.seen[l];
+    seen[l] = now;
+    const lk = L => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8}\b/g, '').trim().slice(0, 60));
+    if (!prev) out.push(`📌 ШИНЭ ХҮСЭЛТ: ${l}\n   ${got.join(' · ')}\n   ${M.length ? `Одоо ${M.length} тохирох зар → ${lk(M)}` : 'Одоогоор тохирох зар алга'}`);
+    else { const N = M.filter(o => o.fs > prev); if (N.length) { nNew += N.length; out.push(`🆕 ${N.length} ШИНЭ ЗАР: ${l}\n` + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? "/сар" : ""}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   → ${lk(N)}`); } }
+    // Миний хайлтууд-д мөн хадгална
+    if (!REQ.some(r => r.text === l)) REQ.push({ name: l, text: l, f, src: 'todo', created: now, seen: now });
+  }
+  REQ = REQ.filter(r => r.src !== 'todo' || lines.includes(r.text)); saveReq();
+  store.set('mk_todo', { seen, t: now });
+  const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout'; box.dataset.new = nNew; box.dataset.req = nReq; box.dataset.items = out.length;
+  box.innerHTML = `<h3>To Do тулгалт · ${nReq} хүсэлт · ${out.length ? out.length + ' мэдэгдэх зүйл' : 'шинэ зүйл алга'}</h3><pre>${esc(out.join('\n\n') || 'Шинэ тохирох зар алга.')}</pre>`;
+  document.querySelector('#listings').before(box); box.scrollIntoView();
+  history.replaceState(null, '', location.pathname);
+}
+
+load().then(runTodo);
 }

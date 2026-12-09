@@ -39,11 +39,12 @@ async function deviceLogin() {
 }
 
 // ---- Сайтын ижил тулгах логик (app.js-ээс шууд авна → нэг эх үүсвэр) ----
+let LG;
 function loadLogic() {
   const src = fs.readFileSync(ROOT + 'site/app.js', 'utf8');
   const cut = (a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('app.js: ' + a); return src.slice(i, j); };
-  const code = [cut('const norm =', '\n'), cut('const CATS =', 'const catOf'), cut('const catOf', '\n'), cut('const S0 =', '\n'), cut('const RQ_D', "$('#aiForm')")].join('\n');
-  return new Function(code + '\nreturn { norm, CATS, catOf, S0, parseReq };')();
+  const code = [cut('const norm =', '\n'), cut('const CATS =', 'const catOf'), cut('const catOf', '\n'), cut('const S0 =', '\n'), cut('const CYR2LAT', "$('#aiForm')")].join('\n');
+  return LG = new Function(code + '\nreturn { norm, CATS, catOf, S0, parseReq, skel };')();
 }
 
 function buildListings(L) {
@@ -58,13 +59,13 @@ function buildListings(L) {
     return o;
   });
 }
-function match(ALL, S, norm) {
+function match(ALL, S, norm, L = LG) {
   const toks = S.q ? norm(S.q).split(' ') : [];
   const pmin = (+S.pmin || 0) * 1e6, pmax = (+S.pmax || 0) * 1e6 || Infinity, amin = +S.amin || 0, amax = +S.amax || Infinity;
   const cats = new Set(S.cats), cities = new Set(S.cities), rooms = new Set(S.rooms), zones = new Set(S.zones);
   return ALL.filter(o => o.act && (S.deal === '' || o.rent === +S.deal) && (!cats.size || cats.has(o.cat))
     && (!cities.size || cities.has(o.ub ? o.city : '__rural')) && (!zones.size || zones.has(o.city + '|' + o.zone)) && (!rooms.size || rooms.has(o.rm))
-    && (!S.drop || o.drop) && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && toks.every(w => o.s.includes(w)));
+    && (!S.loc?.length || S.loc.some(w => (o.sk ??= L.skel(o.s)).includes(w))) && (!S.drop || o.drop) && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax)) && toks.every(w => o.s.includes(w)));
 }
 // Хүсэлт мөн эсэх: дүүрэг/өрөө + тоо заавал байх (бусад энгийн даалгаврыг алгасна)
 const isReq = (t, S) => /\d/.test(t) && (S.cities.length || S.rooms.length) && (S.pmax || S.pmin || S.rooms.length);
