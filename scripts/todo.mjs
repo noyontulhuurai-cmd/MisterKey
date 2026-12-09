@@ -43,7 +43,7 @@ let LG;
 function loadLogic() {
   const src = fs.readFileSync(ROOT + 'site/app.js', 'utf8');
   const cut = (a, b) => { const i = src.indexOf(a); const j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('app.js: ' + a); return src.slice(i, j); };
-  const code = [cut('const norm =', '\n'), cut('const CATS =', 'const catOf'), cut('const catOf', '\n'), cut('const S0 =', '\n'), cut('const CYR2LAT', "$('#aiForm')")].join('\n');
+  const code = [cut('const norm =', '\n'), cut('const CATS =', 'const catOf'), cut('const catOf', '\n'), cut('const S0 =', '\n'), cut('const fmtM', "$('#aiForm')")].join('\n');
   return LG = new Function(code + '\nreturn { norm, CATS, catOf, S0, parseReq, skel };')();
 }
 

@@ -27,9 +27,10 @@ const CATS = [['apt', 'Орон сууц', /орон сууц|апартмент
 const catOf = name => (CATS.find(c => c[2].test(name)) || ['other'])[0];
 const CITY_ABBR = { 'худ': 'Хан-Уул', 'бзд': 'Баянзүрх', 'сбд': 'Сүхбаатар', 'чд': 'Чингэлтэй', 'бгд': 'Баянгол', 'схд': 'Сонгинохайрхан', 'нд': 'Налайх' };
 
+let REQ_T = '';
 let ALL = [], VIEW = [], shown = 0, META = {};
 const favs = new Set(store.get('mk_favs', [])), hidden = new Set(store.get('mk_hid', [])), cmp = new Set(store.get('mk_cmp', [])), col = new Set(store.get('mk_col', []));
-const COL_MAX = 25;
+const COL_MAX = 100;
 // Харилцагчид илгээсэн холбоос: ?s=КОД,КОД&t=гарчиг
 const QP = new URLSearchParams(location.search);
 const IS_REPORT = !!QP.get('r');
@@ -39,7 +40,7 @@ if (SHARE.length) document.body.classList.add('shared');
 if (IS_REPORT && SHARE.length) document.body.classList.add('report');
 let AGENTS = null;
 const loadAgents = async () => { if (AGENTS) return AGENTS; try { AGENTS = await (await fetch('data/agents.json')).json(); } catch { AGENTS = {}; } return AGENTS; };
-const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', drop: '', zones: [] });
+const S0 = () => ({ q: '', deal: '', cats: [], floors: [], cities: [], rooms: [], date: '', since: '', pmin: '', pmax: '', amin: '', amax: '', sort: 'new', mine: false, fav: false, hid: false, map: false, ex: '', st: '', drop: '', zones: [], loc: [] });
 let S = Object.assign(S0(), store.get('mk_s3', {}), { map: false });
 const detailCache = {};
 const byId = new Map();
@@ -172,12 +173,12 @@ function apply() {
     && o.days <= maxDays && (!since || o.listed >= since)
     && o.price >= pmin && o.price <= pmax && (!S.amin && !S.amax || (o.area >= amin && o.area <= amax))
     && (!S.mine || o.mine) && (!S.fav || favs.has(o.id))
-    && toks.every(w => o.s.includes(w)));
+    && toks.every(w => o.s.includes(w)) && (!S.loc?.length || S.loc.some(w => (o.sk ??= skel(o.s)).includes(w))));
   const cmpf = { new: (a, b) => b.act - a.act || b.mine - a.mine || b.listed - a.listed, pa: (a, b) => a.price - b.price, pd: (a, b) => b.price - a.price,
     ma: (a, b) => (a.ppm || 9e15) - (b.ppm || 9e15), ar: (a, b) => (b.area || 0) - (a.area || 0) }[S.sort] || ((a, b) => b.listed - a.listed);
   VIEW.sort(cmpf);
   shown = 0; $('#grid').innerHTML = ''; more();
-  $('#lTitle').textContent = S.hid ? 'Хассан зарууд' : S.fav ? 'Хадгалсан зарууд' : S.mine ? 'Миний зарууд' : 'Листингүүд';
+  $('#lTitle').textContent = S.hid ? 'Хассан зарууд' : S.fav ? 'Хадгалсан зарууд' : S.mine ? 'Миний зарууд' : REQ_T || 'Листингүүд';
   $('#count').textContent = `${nf.format(VIEW.length)} үр дүн · ${nf.format(META.nAct ?? ALL.length)} идэвхтэй`;
   priceStats();
   if (S.map) drawMap();
@@ -606,6 +607,7 @@ function smartParse(txt) {
   return { s, got };
 }
 // ---- Богино хүсэлт: "bzd 2 uruu 100-200", "HUD 3uruu 1,5-2 say rent" (латин/кирилл) ----
+const fmtM = v => v >= 1000 ? +(v / 1000).toFixed(2) + ' тэрбум' : +(+v).toFixed(2) + ' сая';
 const CYR2LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: 'i', э: 'e', ю: 'yu', я: 'ya' };
 const skel = x => String(x || '').toLowerCase().replace(/[а-яёөү]/g, c => CYR2LAT[c] ?? c).replace(/kh/g, 'h').replace(/w/g, 'v').replace(/ch/g, '§').replace(/ts|tz|c/g, 'ts').replace(/§/g, 'ch').replace(/y/g, 'i').replace(/u/g, 'o').replace(/(.)\1+/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim();
 const RQ_STOP = new Set(('avna avah avii avya zarna zarah uzne uzeh uzuuleh uzuulne belen belend ipotek ipoteek hiine hiih bichleg list ahin mar ued process bank duun ah ahn egch umnu omno oir oiroltsoo havitsaa havisaa hurtel hurtl deesh horoolol horoo duureg bair bairand uruu oroo sai sa tug tugrug mnt shine huuchin zaaval yaraltai tsag heleegui heleh zaluu zalu avsan bankaar bankar zarad zarna hun horoolold odoo aav eej eejn deerh deer dahi neg nar bd hiisen geree gereelne tolbor').split(' ').map(w => skel(w)));
@@ -630,11 +632,11 @@ function parseReq(txt) {
   if (!s.cats.length) s.cats = ['apt']; got.push(s.cats.map(c => CATS.find(x => x[0] === c)[1]).join('/'));
   if (take(/\s(↓|buursan|буурсан)(?=\s)/)) { s.drop = '1'; got.push('үнэ буурсан'); }
   // үнэ: тоо = сая (тэрбум: t/т/тэрбум). "100-200", "1.5-2 say", "300с", "1.2t"
-  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|sayd|saind|сая|саяд|сайд|сая-д|saya|s|с|сд|д|d|sd|тэрбум|terbum|tr|t|т|тд|td|сая₮|₮)?(?=\s)/))) {
-    let k = /^(тэрбум|terbum|tr|t|т|тд|td)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
+  if ((m = take(/\s(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\s*(say|sayd|saind|сая|саяд|сайд|сая-д|saya|s|с|сд|д|d|sd|тэрбум|тэрбумд|тэр|terbum|terbumd|tr|t|т|тд|td|tbd|сая₮|₮)?(?=\s)/))) {
+    let k = /^(тэрбум|тэрбумд|тэр|terbum|terbumd|tr|t|т|тд|td|tbd)$/.test(m[3] || '') ? 1000 : 1, a = +m[1], b = m[2] != null ? +m[2] : null;
     if (!m[3] && a >= 1e5) { a /= 1e6; if (b != null) b /= 1e6; } // 1500000-2000000 гэж бичвэл
-    if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${a * k}–${b * k} сая${s.deal === '1' ? '/сар' : ''}`); }
-    else { s.pmax = String(a * k); got.push(`${a * k} сая хүртэл${s.deal === '1' ? '/сар' : ''}`); }
+    if (b != null) { s.pmin = String(a * k); s.pmax = String(b * k); got.push(`${fmtM(a * k)}–${fmtM(b * k)}${s.deal === '1' ? '/сар' : ''}`); }
+    else { s.pmax = String(a * k); got.push(`${fmtM(a * k)} хүртэл${s.deal === '1' ? '/сар' : ''}`); }
     // 20 саяас бага үнэтэй байр худалдахгүй → түрээс гэж үзнэ
     if (s.deal === '0' && +s.pmax && +s.pmax < 20) { s.deal = '1'; got[0] = 'Түрээслэх'; got[got.length - 1] += '/сар'; }
   }
@@ -645,7 +647,7 @@ function parseReq(txt) {
 }
 $('#aiForm').addEventListener('submit', e => {
   e.preventDefault();
-  const { s, got } = smartParse($('#aiQ').value || '');
+  const v = $('#aiQ').value || ''; let { s, got } = parseReq(v); if (!isReqF(v, s)) ({ s, got } = smartParse(v));
   s.sort = s.sort || 'new'; S = s; syncUI(); apply();
   $('#aiRes').innerHTML = `Ойлгосон: <b class="g">${got.map(esc).join(' · ') || '—'}</b> → ${nf.format(VIEW.length)} зар`;
   setTimeout(() => { $('#aiDlg').close(); $('#listings').scrollIntoView(); }, 700);
@@ -668,13 +670,20 @@ $('#grid').addEventListener('click', e => {
 });
 $('#grid').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('card')) openListing(e.target.dataset.id); });
 $('#more').onclick = more;
-let tmr; $('#q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { S.q = $('#q').value; apply(); }, 220); });
+let tmr; $('#q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => searchText($('#q').value), 220); });
+// Хайлтын мөрөнд "bzd 2 uruu 200", "hud 3 uruu 1t" гэх мэт бичвэл шүүлтүүр болгон ойлгоно (тоо = сая, t = тэрбум)
+function searchText(v) {
+  const { s: f, got } = parseReq(v || '');
+  if (v && isReqF(v, f)) { const keep = { map: S.map, sort: S.sort }; S = Object.assign(S0(), f, keep); REQ_T = 'Хайлт: ' + got.join(' · '); syncUI(); $('#q').value = v; apply(); return; }
+  if (REQ_T) { const keep = { map: S.map, sort: S.sort }; S = Object.assign(S0(), keep); REQ_T = ''; syncUI(); }
+  S.q = v; $('#q').value = v; apply();
+}
 $('#fSort').addEventListener('change', () => { S.sort = $('#fSort').value; apply(); });
 [['pMin', 'pmin'], ['pMax', 'pmax'], ['aMin', 'amin'], ['aMax', 'amax'], ['fSince', 'since']].forEach(([id, k]) => $('#' + id).addEventListener('change', () => { S[k] = $('#' + id).value; apply(); }));
 const tg = (k, ex) => () => { S[k] = !S[k]; if (S[k]) ex.forEach(x => S[x] = false); syncUI(); apply(); };
 $('#bMine').onclick = tg('mine', ['fav', 'hid']); $('#bFav').onclick = tg('fav', ['mine', 'hid']); $('#bHid').onclick = tg('hid', ['mine', 'fav']);
 $('#bMap').onclick = openMap;
-$('#bReset').onclick = () => { const m = S.map; S = S0(); S.map = m; syncUI(); apply(); };
+$('#bReset').onclick = () => { REQ_T = ''; const m = S.map; S = S0(); S.map = m; syncUI(); apply(); };
 function showMore(open) { $('#fExtra').hidden = !open; $('#bMore').setAttribute('aria-expanded', open); }
 $('#bMore').onclick = () => showMore($('#fExtra').hidden);
 $('#refresh').onclick = async () => { $('#refresh').disabled = true; await load(true); $('#refresh').disabled = false; toast('Шинэчиллээ'); };
@@ -773,7 +782,7 @@ $('#savedList').addEventListener('click', e => {
 $('#nSaved').textContent = REQ.length;
 
 // ---- To Do тулгалт: #todo=<мөрүүд> (Claude-ын хуваарьт ажил To Do-оос уншаад нээнэ) ----
-const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">холбоос ↗</a>');
+const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}"${u.includes('#req=') ? '' : ' target="_blank" rel="noopener"'}>${u.includes('#req=') ? 'жагсаалт ↓' : 'холбоос ↗'}</a>`);
 const isReqF = (t, f) => /\d/.test(t) && (f.cities.length || f.rooms.length) && (f.pmax || f.pmin || f.rooms.length);
 function runTodo() {
   const h = location.hash.match(/^#todo=(.*)$/s); if (!h) return;
@@ -789,7 +798,7 @@ function runTodo() {
   REQ = REQ.filter(r => r.src !== 'todo' || lines.includes(r.text)); saveReq();
   store.set('mk_todo', { seen, t: now });
   const ign = lines.length - R.length;
-  const lk = (L, l) => location.origin + location.pathname + '?s=' + L.slice(0, 25).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8,11}\b/g, '').trim().slice(0, 60));
+  const lk = (L, l) => location.origin + location.pathname + '?s=' + L.slice(0, COL_MAX).map(o => o.id).join(',') + '&t=' + encodeURIComponent(l.replace(/\b\d{8,11}\b/g, '').trim().slice(0, 60));
   const box = document.createElement('section'); box.id = 'todoOut'; box.className = 'todoout';
   let per = 0; // 0 = бүгд, эсвэл хоног
   const render = () => {
@@ -798,7 +807,8 @@ function runTodo() {
       const M = per ? r.M.filter(o => o.days <= per) : r.M, N = r.prev ? M.filter(o => o.fs > r.prev) : [];
       if (!r.prev) nFresh++; nNew += N.length;
       const head = !r.prev ? '📌 ШИНЭ ХҮСЭЛТ' : N.length ? `🆕 ${N.length} ШИНЭ ЗАР` : '✓';
-      let blk = `${head} · ${r.l}\n   ${r.got.join(' · ')}\n   ${per ? `Сүүлийн ${per === 7 ? '7 хоногт' : per === 30 ? '1 сард' : '3 сард'} зарласан` : 'Нийт'} ${M.length} тохирох зар${M.length ? ' → ' + lk(M, r.l) : ''}`;
+      const all = location.origin + location.pathname + '#req=' + encodeURIComponent(r.l) + (per ? '&per=' + per : '');
+      let blk = `${head} · ${r.l}\n   ${r.got.join(' · ')}\n   ${per ? `Сүүлийн ${per === 7 ? '7 хоногт' : per === 30 ? '1 сард' : '3 сард'} зарласан` : 'Нийт'} ${M.length} тохирох зар${M.length ? `\n   Бүгдийг харах (${M.length}) → ${all}\n   Харилцагчид илгээх${M.length > COL_MAX ? ` (эхний ${COL_MAX})` : ` (${M.length})`} → ${lk(M, r.l)}` : ''}`;
       if (N.length) blk += '\n' + N.slice(0, 5).map(o => `   • ${o.rooms ? o.rooms + 'ө · ' : ''}${[o.city, o.zone, o.complex].filter(Boolean).join(', ')} · ${money(o.price)}${o.rent ? '/сар' : ''}${o.area ? ' · ' + o.area + 'м²' : ''}`).join('\n') + `\n   Шинэ зарууд → ${lk(N, r.l)}`;
       return { blk, w: N.length ? 0 : !r.prev ? 1 : 2 };
     }).sort((a, b) => a.w - b.w);
@@ -817,5 +827,12 @@ function runTodo() {
   history.replaceState(null, '', location.pathname);
 }
 
-load().then(runTodo);
+function runReq() {
+  const h = location.hash.match(/^#req=([^&]*)(?:&per=(\d+))?$/); if (!h) return;
+  const l = decodeURIComponent(h[1]), per = +h[2] || 0, { s: f, got } = parseReq(l);
+  S = Object.assign(S0(), f, { date: per ? String(per) : '' }); REQ_T = 'Хүсэлт: ' + got.join(' · ') + (per ? ` · сүүлийн ${per === 7 ? '7 хоног' : per === 30 ? '1 сар' : '3 сар'}` : '');
+  syncUI(); apply(); $('#listings').scrollIntoView();
+}
+window.addEventListener('hashchange', runReq);
+load().then(() => { runTodo(); runReq(); });
 }
