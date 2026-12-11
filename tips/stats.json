@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T15:26:56.069Z",
+ "updated": "2026-12-11T16:29:38.653Z",
  "posts": {
   "№001_2026-12-02": {
    "date": "2026-12-02",
@@ -118,6 +118,20 @@
    "day": 9,
    "cat": "БАРИЛГЫН ХИЙЦ",
    "title": "Цутгамал, панель эсвэл тоосго?",
+   "fb": {
+    "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
+   },
+   "ig": {
+    "likes": 0,
+    "comments": 0
+   },
+   "score": 0
+  },
+  "№011_2026-12-12": {
+   "date": "2026-12-12",
+   "day": 11,
+   "cat": "ХУДАЛДАХ",
+   "title": "Хэт өндөр үнэ зарыг алдаг",
    "fb": {
     "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
    },
