@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T15:39:13.289Z",
+ "updated": "2026-12-13T13:38:32.598Z",
  "posts": {
   "№001_2026-12-02": {
    "date": "2026-12-02",
@@ -132,6 +132,20 @@
    "day": 11,
    "cat": "ХУДАЛДАХ",
    "title": "Хэт өндөр үнэ зарыг алдаг",
+   "fb": {
+    "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
+   },
+   "ig": {
+    "likes": 0,
+    "comments": 0
+   },
+   "score": 0
+  },
+  "№012_2026-12-13": {
+   "date": "2026-12-13",
+   "day": 12,
+   "cat": "ХУДАЛДАН АВАХ",
+   "title": "Нарны зүг = үнэ цэнэ",
    "fb": {
     "error": "(#10) This endpoint requires the 'pages_read_user_content' permission or the 'Page Public Content Access' feature. Refer to https://developers.facebook.com/docs/apps/review/login-permissions#manage-pages and https://developers.facebook.com/docs/apps/review/feature#reference-PAGES_ACCESS for details."
    },
