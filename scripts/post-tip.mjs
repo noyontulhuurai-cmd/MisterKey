@@ -154,6 +154,11 @@ const schedRes = await get(`${FB_PAGE_ID}/scheduled_posts?fields=id,message,sche
 if (schedRes.error) console.error('Хуваарьт пост уншиж чадсангүй:', schedRes.error.message);
 const scheduled = schedRes.data || [];
 const has = (list, marker) => list.find(p => (p.message || '').includes(marker));
+console.log(`Facebook-ийн хуваарьт пост: ${scheduled.length}`);
+// Өмнө хуваарьлагдсаныг өөрсдийн тэмдэглэлээс ч шалгана (давхардлаас сэргийлэх 2 дахь хамгаалалт)
+let schedLog = '';
+try { schedLog = await readFile('tips/scheduled.log', 'utf8'); } catch {}
+const loggedDates = new Set(schedLog.split('\n').map(l => l.split(' ')[0]).filter(Boolean));
 
 // 1) Өнөөдрийн Facebook пост: хуваарьт пост нийтлэгдсэн эсвэл аль хэдийн байгаа бол давтахгүй
 let fbId = '';
@@ -180,12 +185,13 @@ if (IG_USER_ID) {
 // 3) Ирэх өдрүүдийн Facebook постыг яг ${POST_TIME}-д гарахаар урьдчилан хуваарьлана
 for (let i = 1; i <= SCHEDULE_DAYS; i++) {
   const it = itemFor(addDays(ubToday(), i));
-  if (!it || has(scheduled, it.marker)) continue;
+  if (!it || has(scheduled, it.marker) || loggedDates.has(it.date)) continue;
   const when = Math.floor(Date.parse(`${it.date}T${POST_TIME}:00+08:00`) / 1000);
   try {
     const img = await readFile(`site/tips/${it.img}`);
     const r = await graph(`${FB_PAGE_ID}/photos`, { message: it.text, published: false, scheduled_publish_time: when }, img);
     console.log(`Хуваарьт ✔ ${it.date} ${POST_TIME} ${it.label}`, r.id);
+    await appendFile('tips/scheduled.log', `${it.date} ${it.label} ${r.id}\n`);
   } catch (e) { console.error(`Хуваарьт ✖ ${it.date} ${it.label}:`, e.message); process.exitCode = 1; }
 }
 
