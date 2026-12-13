@@ -21,6 +21,16 @@ if (!acc.error && acc.data && acc.data.length) {
 }
 
 const groups = JSON.parse(await readFile('tips/tips.json', 'utf8'));
+// Page-ийн постуудын шэйр, reaction, сэтгэгдлийг нэг дор (pages_read_engagement эрхээр) авна
+const pageId = (await get('me?fields=id')).id;
+const fbMap = {};
+let next = `${pageId}/published_posts?fields=id,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)&limit=100`;
+for (let i = 0; i < 5 && next; i++) {
+  const r = await get(next);
+  if (r.error) { console.error('published_posts:', r.error.message); break; }
+  for (const p of r.data || []) fbMap[p.id] = p;
+  next = r.paging && r.paging.next ? r.paging.next.replace(/^https:\/\/graph\.facebook\.com\/v[\d.]+\//, '').replace(/&?access_token=[^&]*/, '') : null;
+}
 let log = '';
 try { log = await readFile('tips/posted.log', 'utf8'); } catch { process.exit(0); }
 
@@ -33,7 +43,7 @@ for (const line of log.trim().split('\n')) {
   const tip = g.tips[Math.floor((d - 1) / groups.length) % g.tips.length];
   const row = { date, day: d, cat: g.cat, title: tip.t.replace('|', ' '), fb: {}, ig: {} };
 
-  const p = await get(`${fbId}?fields=shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)`);
+  const p = fbMap[fbId] || { error: { message: 'жагсаалтад олдсонгүй' } };
   if (!p.error) {
     row.fb.shares = p.shares ? p.shares.count : 0;
     row.fb.reactions = p.reactions ? p.reactions.summary.total_count : 0;

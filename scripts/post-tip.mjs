@@ -25,14 +25,19 @@ const total = groups.reduce((s, g) => s + g.tips.length, 0);
 // Улаанбаатарын өнөөдрийн огноо (UTC+8)
 const ubToday = () => process.env.TODAY || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
-function dayNumber() {
+const SCHEDULE_DAYS = +(process.env.SCHEDULE_DAYS || 7); // Facebook дээр урьдчилан хуваарьлах хоног
+const POST_TIME = process.env.POST_TIME || '09:17';         // Улаанбаатарын цагаар
+const addDays = (date, n) => new Date(Date.parse(date) + n * 86400e3).toISOString().slice(0, 10);
+const ubDateOf = (iso) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(0, 10);
+
+function dayNumber(date) {
   if (process.env.DAY) return +process.env.DAY;
   const start = process.env.TIP_START_DATE;
   if (!start) throw new Error('TIP_START_DATE тохируулаагүй байна (ж: 2026-12-01)');
-  const diff = Math.round((Date.parse(ubToday()) - Date.parse(start)) / 86400e3);
-  if (diff < 0) { console.log('Эхлэх өдөр болоогүй байна:', start); process.exit(0); }
+  const diff = Math.round((Date.parse(date) - Date.parse(start)) / 86400e3);
+  if (diff < 0) return 0;
   // Баярын өдрүүдэд зөвлөгөө гарахгүй тул дарааллыг тасалдуулахгүйн тулд хасна
-  const skipped = holidays.filter(h => h.date >= start && h.date < ubToday()).length;
+  const skipped = holidays.filter(h => h.date >= start && h.date < date).length;
   return ((diff - skipped) % total) + 1; // 35 хоногийн дараа №001-ээс дахин эхэлнэ
 }
 
@@ -59,6 +64,35 @@ function caption(d) {
   ].join('\n');
 }
 
+
+function holidayCaption(h) {
+  return [
+    `🎉${h.title}`,
+    ``,
+    ...h.letter.flatMap((l, i) => i ? ['', l] : [l]),
+    ``,
+    `${h.sign} 🔑`,
+    ``,
+    `🔁 ${h.cta}`,
+    `📲 Утас: 9999 1067`,
+    ``,
+    `${h.tags} #Ноёнтүлхүүр #MrKey #Үлхөдлөххөрөнгө`,
+  ].join('\n');
+}
+
+// Тухайн өдөр юу нийтлэхийг тодорхойлно
+function itemFor(date) {
+  const h = process.env.DAY ? null : holidays.find(x => x.date === date);
+  if (h) {
+    const text = holidayCaption(h);
+    return { date, label: 'БАЯР-' + h.key, text, img: `holiday-${h.date}.jpg`, marker: text.split('\n')[0] };
+  }
+  const d = dayNumber(date);
+  if (!d) return null;
+  const num = String(d).padStart(3, '0');
+  return { date, label: '№' + num, text: caption(d), img: `${num}.jpg`, marker: `Өдрийн зөвлөгөө №${num}` };
+}
+
 async function graph(path, params, file) {
   const body = new FormData();
   for (const [k, v] of Object.entries(params)) body.append(k, String(v));
@@ -69,14 +103,7 @@ async function graph(path, params, file) {
   if (!r.ok || j.error) throw new Error(`${path}: ${JSON.stringify(j.error || j)}`);
   return j;
 }
-
-// Өнөөдөр энэ дугаар аль хэдийн нийтлэгдсэн эсэх (давхар постоос сэргийлнэ)
-async function alreadyPosted(marker) {
-  const u = `${GRAPH}/${FB_PAGE_ID}/published_posts?fields=message,created_time&limit=10&access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`;
-  const j = await (await fetch(u)).json();
-  return (j.data || []).some(p => (p.message || '').includes(marker)
-    && new Date(Date.parse(p.created_time) + 8 * 3600e3).toISOString().slice(0, 10) === ubToday());
-}
+const get = async (path) => (await fetch(`${GRAPH}/${path}${path.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(FB_PAGE_TOKEN)}`)).json();
 
 async function postInstagram(imgName, text) {
   const image_url = `${PUBLIC_BASE}/tips/${imgName}`;
@@ -90,30 +117,9 @@ async function postInstagram(imgName, text) {
   return graph(`${IG_USER_ID}/media_publish`, { creation_id: id });
 }
 
-const holiday = process.env.DAY ? null : holidays.find(h => h.date === ubToday());
-if (holiday) {
-  const [a, b] = holiday.title.split('|');
-  const text = [
-    `🎉${a} ${b || ''}`.trim(),
-    ``,
-    holiday.sub,
-    `✨${holiday.wish}`,
-    ``,
-    `🔁 ${holiday.cta}`,
-    ``,
-    `🔑 Ноён Түлхүүр · Mr. Key`,
-    `📲 Утас: 9999 1067`,
-    ``,
-    `${holiday.tags} #Ноёнтүлхүүр #MrKey #Үлхөдлөххөрөнгө`,
-  ].join('\n');
-  globalThis.__holidayText = text;
-}
-const d = holiday ? 0 : dayNumber();
-const num = holiday ? 'BAYR' : String(d).padStart(3, '0');
-const text = holiday ? globalThis.__holidayText : caption(d);
-const imgName = holiday ? `holiday-${holiday.date}.jpg` : `${num}.jpg`;
-const marker = holiday ? text.split('\n')[0] : `Өдрийн зөвлөгөө №${num}`;
-console.log(`--- ${holiday ? 'Баяр ' + holiday.date : '№' + num} ---\n${text}\n`);
+const todayItem = itemFor(ubToday());
+if (!todayItem) { console.log('Эхлэх өдөр болоогүй байна'); process.exit(0); }
+console.log(`--- ${todayItem.label} (${todayItem.date}) ---\n${todayItem.text}\n`);
 if (!FB_PAGE_TOKEN) { if (DRY) process.exit(0); throw new Error('FB_PAGE_TOKEN secret дутуу'); }
 
 // Token-оос Page-ийг автоматаар тодорхойлно (хэрэглэгчийн token бол Page token-ыг нь авна)
@@ -142,15 +148,48 @@ const pageName = await resolvePage();
 console.log(`Token ✔ Page: ${pageName}${IG_USER_ID ? ' · Instagram холбогдсон' : ''}`);
 if (DRY) process.exit(0);
 
-if (await alreadyPosted(marker)) { console.log('Өнөөдөр аль хэдийн нийтлэгдсэн — алгаслаа'); process.exit(0); }
+// Facebook: нийтлэгдсэн ба хуваарьт постууд
+const published = (await get(`${FB_PAGE_ID}/published_posts?fields=id,message,created_time&limit=25`)).data || [];
+const schedRes = await get(`${FB_PAGE_ID}/scheduled_posts?fields=id,message,scheduled_publish_time&limit=100`);
+if (schedRes.error) console.error('Хуваарьт пост уншиж чадсангүй:', schedRes.error.message);
+const scheduled = schedRes.data || [];
+const has = (list, marker) => list.find(p => (p.message || '').includes(marker));
 
-const img = await readFile(`site/tips/${imgName}`);
-const fb = await graph(`${FB_PAGE_ID}/photos`, { message: text, published: true }, img);
-console.log('Facebook ✔', fb.post_id || fb.id);
+// 1) Өнөөдрийн Facebook пост: хуваарьт пост нийтлэгдсэн эсвэл аль хэдийн байгаа бол давтахгүй
+let fbId = '';
+const pubToday = published.find(p => (p.message || '').includes(todayItem.marker) && ubDateOf(p.created_time) === todayItem.date);
+const schedToday = has(scheduled, todayItem.marker);
+if (pubToday) { fbId = pubToday.id; console.log('Facebook — өнөөдрийнх аль хэдийн нийтлэгдсэн', fbId); }
+else if (schedToday) { console.log('Facebook — өнөөдрийнх хуваарьт байна, цагтаа гарна'); }
+else {
+  const fb = await graph(`${FB_PAGE_ID}/photos`, { message: todayItem.text, published: true }, await readFile(`site/tips/${todayItem.img}`));
+  fbId = fb.post_id || fb.id; console.log('Facebook ✔', fbId);
+}
 
+// 2) Instagram (API нь хуваарь дэмждэггүй тул ажил ажиллах үед нийтэлнэ)
 let igId = '';
 if (IG_USER_ID) {
-  try { const ig = await postInstagram(imgName, text); igId = ig.id; console.log('Instagram ✔', ig.id); }
-  catch (e) { console.error('Instagram ✖', e.message); process.exitCode = 1; }
+  try {
+    const media = (await get(`${IG_USER_ID}/media?fields=id,caption,timestamp&limit=10`)).data || [];
+    const igToday = media.find(m => (m.caption || '').includes(todayItem.marker) && ubDateOf(m.timestamp) === todayItem.date);
+    if (igToday) { igId = igToday.id; console.log('Instagram — өнөөдрийнх аль хэдийн нийтлэгдсэн'); }
+    else { const ig = await postInstagram(todayItem.img, todayItem.text); igId = ig.id; console.log('Instagram ✔', igId); }
+  } catch (e) { console.error('Instagram ✖', e.message); process.exitCode = 1; }
 }
-await appendFile('tips/posted.log', `${ubToday()} ${holiday ? 'БАЯР-' + holiday.key : '№' + num} ${fb.post_id || fb.id} ${igId}`.trim() + '\n');
+
+// 3) Ирэх өдрүүдийн Facebook постыг яг ${POST_TIME}-д гарахаар урьдчилан хуваарьлана
+for (let i = 1; i <= SCHEDULE_DAYS; i++) {
+  const it = itemFor(addDays(ubToday(), i));
+  if (!it || has(scheduled, it.marker)) continue;
+  const when = Math.floor(Date.parse(`${it.date}T${POST_TIME}:00+08:00`) / 1000);
+  try {
+    const img = await readFile(`site/tips/${it.img}`);
+    const r = await graph(`${FB_PAGE_ID}/photos`, { message: it.text, published: false, scheduled_publish_time: when }, img);
+    console.log(`Хуваарьт ✔ ${it.date} ${POST_TIME} ${it.label}`, r.id);
+  } catch (e) { console.error(`Хуваарьт ✖ ${it.date} ${it.label}:`, e.message); process.exitCode = 1; }
+}
+
+// 4) Тэмдэглэл (статистикт ашиглана)
+let log = '';
+try { log = await readFile('tips/posted.log', 'utf8'); } catch {}
+if (fbId && !log.includes(fbId)) await appendFile('tips/posted.log', `${todayItem.date} ${todayItem.label} ${fbId} ${igId}`.trim() + '\n');

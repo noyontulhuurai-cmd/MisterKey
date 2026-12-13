@@ -60,8 +60,7 @@ let offset = 0, G = [], H = [], current = null;
 function build(date) {
   const h = H.find(x => x.date === date);
   if (h) {
-    const [a, b] = h.title.split('|');
-    return { img: `tips/holiday-${h.date}.jpg`, text: [`🎉${a} ${b || ''}`.trim(), '', h.sub, `✨${h.wish}`, '', `🔁 ${h.cta}`, '', '🔑 Ноён Түлхүүр · Mr. Key', '📲 Утас: 9999 1067', '', `${h.tags} #Ноёнтүлхүүр #MrKey #Үлхөдлөххөрөнгө`].join('\n') };
+    return { img: `tips/holiday-${h.date}.jpg`, text: [`🎉${h.title}`, '', ...h.letter.flatMap((l, i) => i ? ['', l] : [l]), '', `${h.sign} 🔑`, '', `🔁 ${h.cta}`, '📲 Утас: 9999 1067', '', `${h.tags} #Ноёнтүлхүүр #MrKey #Үлхөдлөххөрөнгө`].join('\n') };
   }
   const total = G.reduce((s, g) => s + g.tips.length, 0);
   const diff = Math.round((Date.parse(date) - Date.parse(START)) / 86400e3);

@@ -5,119 +5,139 @@
 <title>Ноён Түлхүүр — Баярын мэндчилгээ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap">
 <style>
+@font-face{font-family:'Bad Script';src:url(fonts/bad-script-cyrillic-ext-400-normal.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:'Bad Script';src:url(fonts/bad-script-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Bad Script';src:url(fonts/bad-script-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box}
-body{margin:0;background:#07070D;font-family:'Montserrat',sans-serif}
-.p{--c1:#FFD23F;--c2:#FF2D95;width:1080px;height:1350px;padding:60px 64px;display:flex;flex-direction:column;color:#fff;position:relative;overflow:hidden;background-color:#07070D;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:54px 54px}
-.g1{position:absolute;width:720px;height:720px;left:-220px;top:120px;border-radius:50%;background:var(--c1);opacity:.14;filter:blur(150px)}
-.g2{position:absolute;width:720px;height:720px;right:-240px;top:-160px;border-radius:50%;background:var(--c2);opacity:.16;filter:blur(150px)}
-.top{display:flex;justify-content:space-between;align-items:center;position:relative}
-.brand{display:flex;align-items:center;gap:14px}
-.mk{width:52px;height:52px;border-radius:14px;border:2px solid var(--c1);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px color-mix(in srgb,var(--c1) 55%,transparent)}
-.bn{font-size:22px;font-weight:900;letter-spacing:3px}
-.bs{font-size:14px;font-weight:700;letter-spacing:4px;color:var(--c1)}
-.kick{font-size:18px;font-weight:900;letter-spacing:5px;color:var(--c2);text-shadow:0 0 18px color-mix(in srgb,var(--c2) 60%,transparent)}
-.hero{position:relative;margin-top:24px;height:560px;border-radius:36px;border:2px solid color-mix(in srgb,var(--c1) 60%,transparent);background:rgba(255,255,255,.03);overflow:hidden;box-shadow:0 0 60px color-mix(in srgb,var(--c1) 22%,transparent),inset 0 0 60px color-mix(in srgb,var(--c2) 10%,transparent)}
-.hero svg{position:absolute;inset:0}
-.big{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:210px;line-height:1;font-weight:900;letter-spacing:-6px;color:var(--c1);text-shadow:0 0 24px color-mix(in srgb,var(--c1) 80%,transparent),0 0 60px color-mix(in srgb,var(--c1) 45%,transparent)}
-h1{position:relative;margin:40px 0 0;font-size:84px;line-height:1.04;font-weight:900;letter-spacing:-1px}
-h1 .hl{display:block;color:var(--c1);text-shadow:0 0 30px color-mix(in srgb,var(--c1) 55%,transparent)}
-.sub{position:relative;margin-top:22px;font-size:29px;line-height:1.4;font-weight:500;color:rgba(255,255,255,.92)}
-.wish{position:relative;margin-top:14px;font-size:26px;line-height:1.4;font-weight:700;color:var(--c2)}
-.cta{position:relative;margin-top:auto;border:2px solid var(--c2);border-radius:22px;padding:18px 26px;display:flex;align-items:center;gap:16px;box-shadow:0 0 30px color-mix(in srgb,var(--c2) 35%,transparent)}
-.cta span{font-size:24px;font-weight:900;line-height:1.2}
-.foot{position:relative;margin-top:24px;display:flex;justify-content:space-between;align-items:center}
-.who{display:flex;align-items:center;gap:18px}
-.av{width:124px;height:124px;border-radius:50%;padding:4px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 30px color-mix(in srgb,var(--c1) 50%,transparent);flex-shrink:0}
-.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid #07070D;box-sizing:border-box}
-.nm{font-size:26px;font-weight:900;letter-spacing:2px}
-.role{font-size:15px;font-weight:700;letter-spacing:2px;color:var(--c1);margin-top:4px}
-.cn{display:flex;gap:20px;font-size:18px;font-weight:700;color:rgba(255,255,255,.82);margin-top:6px}
-.cn span{display:flex;align-items:center;gap:8px}
+body{margin:0;font-family:'Montserrat',sans-serif}
+.p{--c1:#1E5BD8;--c2:#D62839;width:1080px;height:1350px;position:relative;overflow:hidden;background:#F3EEE3}
+#scene{position:absolute;left:0;top:0;width:1080px;height:660px}
+.brand{position:absolute;left:56px;top:46px;display:flex;align-items:center;gap:14px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.mk{width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center}
+.bn{font-size:21px;font-weight:900;letter-spacing:3px}
+.bs{font-size:13px;font-weight:700;letter-spacing:4px;opacity:.9}
+.kick{position:absolute;right:56px;top:58px;font-size:16px;font-weight:900;letter-spacing:4px;color:#fff;background:rgba(0,0,0,.28);padding:10px 16px;border-radius:999px}
+.card{position:absolute;left:64px;right:64px;top:470px;bottom:58px;transform:rotate(-1.2deg);border-radius:6px;box-shadow:0 30px 60px rgba(0,0,0,.28),0 6px 14px rgba(0,0,0,.12)}
+.air{position:absolute;inset:0;border-radius:6px;padding:12px;background:repeating-linear-gradient(-45deg,var(--c2) 0 22px,#FCF8EF 22px 34px,var(--c1) 34px 56px,#FCF8EF 56px 68px)}
+.paper{position:relative;height:100%;background:#FCF8EF;background-image:repeating-linear-gradient(transparent 0 55px,rgba(30,60,120,.10) 55px 56px);background-position:0 150px;padding:40px 48px 26px;display:flex;flex-direction:column}
+h1{margin:0;max-width:580px;font-size:52px;line-height:1.08;font-weight:900;color:var(--c1);letter-spacing:-.5px}
+.letter{margin-top:26px;font-family:'Bad Script',cursive;font-size:35px;line-height:56px;color:#24242E}
+.letter p{margin:0 0 4px}
+.letter p:first-child{color:var(--c2)}
+.sign{margin-top:14px;align-self:flex-end;text-align:right;font-family:'Bad Script',cursive;font-size:38px;color:var(--c1);line-height:1.2}
+.sign small{display:block;font-family:'Montserrat';font-size:15px;font-weight:700;letter-spacing:2px;color:#6B6B78;margin-top:4px}
+.bottom{margin-top:auto;border-top:2px dashed rgba(0,0,0,.15);padding-top:16px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.cta{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:900;color:var(--c2)}
+.cn{display:flex;gap:18px;font-size:17px;font-weight:700;color:#3B3B48;flex-shrink:0}
+.cn span{display:flex;align-items:center;gap:6px}
+.stamp{position:absolute;right:46px;top:34px;width:178px;height:214px;transform:rotate(5deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.stamp .perf{width:100%;height:100%;background:#fff;padding:14px;position:relative}
+.stamp .perf::before{content:'';position:absolute;inset:-7px;background:radial-gradient(circle,#FCF8EF 6px,transparent 6.5px) 0 0/22px 22px;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:12px;z-index:-1}
+.stamp .in{width:100%;height:100%;border:2px solid var(--c1);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 6px 6px}
+.stamp img{width:118px;height:132px;object-fit:cover;object-position:50% 18%;display:block}
+.stamp .t{font-size:11px;font-weight:900;letter-spacing:1.5px;color:var(--c1)}
+.postmark{position:absolute;right:190px;top:4px;width:160px;height:160px;transform:rotate(-14deg);opacity:.8;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="p" id="poster">
-  <div class="g1"></div><div class="g2"></div>
-  <div class="top">
-    <div class="brand">
-      <div class="mk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--c1)"><path d="M12 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M11 11l10 10M17 17l2-2M19 19l2-2"></path></svg></div>
-      <div><div class="bn">НОЁН ТҮЛХҮҮР</div><div class="bs">MR. KEY</div></div>
-    </div>
-    <div class="kick" id="kick"></div>
+  <svg id="scene" viewBox="0 0 1080 660" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="brand">
+    <div class="mk"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M11 11l10 10M17 17l2-2M19 19l2-2"></path></svg></div>
+    <div><div class="bn">НОЁН ТҮЛХҮҮР</div><div class="bs">MR. KEY</div></div>
   </div>
-  <div class="hero"><svg id="art" viewBox="0 0 952 560" preserveAspectRatio="xMidYMid slice"></svg><div class="big" id="big"></div></div>
-  <h1><span id="t1"></span><span class="hl" id="t2"></span></h1>
-  <div class="sub" id="sub"></div>
-  <div class="wish" id="wish"></div>
-  <div class="cta">
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--c2);flex-shrink:0"><path d="M14 4l7 7-7 7M21 11H10a7 7 0 0 0-7 7v2"></path></svg>
-    <span id="cta"></span>
-  </div>
-  <div class="foot">
-    <div class="who">
-      <div class="av"><img src="mrkey.jpg" alt="Ноён Түлхүүр"></div>
-      <div>
-        <div class="nm">НОЁН ТҮЛХҮҮР</div>
-        <div class="role">Үл хөдлөх хөрөнгийн зөвлөх</div>
+  <div class="kick" id="kick"></div>
+  <div class="card">
+    <div class="air"><div class="paper">
+      <h1 id="title"></h1>
+      <div class="letter" id="letter"></div>
+      <div class="sign" id="sign"></div>
+      <div class="bottom">
+        <div class="cta"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M14 4l7 7-7 7M21 11H10a7 7 0 0 0-7 7v2"></path></svg><span id="cta"></span></div>
         <div class="cn">
-          <span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--c1)"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>9999 1067</span>
-          <span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--c1)"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M17.5 6.5h.01"></path></svg>@misterkey.mn</span>
+          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>9999 1067</span>
+          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M17.5 6.5h.01"></path></svg>@misterkey.mn</span>
         </div>
       </div>
-    </div>
-    <svg width="112" height="112" viewBox="0 0 200 200" style="transform:rotate(-12deg);color:var(--c1);flex-shrink:0">
-      <defs><path id="arc" d="M100 100 m-70 0 a70 70 0 1 1 140 0 a70 70 0 1 1 -140 0"></path></defs>
-      <circle cx="100" cy="100" r="94" fill="#07070D" stroke="currentColor" stroke-width="6"></circle>
-      <circle cx="100" cy="100" r="84" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"></circle>
-      <text font-family="Montserrat" font-size="15" font-weight="900" letter-spacing="2.4" fill="#fff"><textPath href="#arc">НОЁН ТҮЛХҮҮР • MR. KEY • ҮЛ ХӨДЛӨХ •</textPath></text>
-      <circle cx="100" cy="100" r="50" fill="currentColor"></circle>
-      <g transform="translate(80 68) scale(1.65)" fill="none" stroke="#07070D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M11 11l10 10M17 17l2-2M19 19l2-2"></path></g>
-      <text x="100" y="136" text-anchor="middle" font-family="Montserrat" font-size="15" font-weight="900" fill="#07070D">БАЯР</text>
-    </svg>
+    </div></div>
+    <div class="stamp"><div class="perf"><div class="in"><img src="mrkey.jpg" alt="Ноён Түлхүүр"><span class="t">НОЁН ТҮЛХҮҮР</span></div></div></div>
+    <svg class="postmark" viewBox="0 0 220 200" id="postmark"></svg>
   </div>
 </div>
 <script>
 const NS='http://www.w3.org/2000/svg';
-function el(tag, attrs, parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
-function glow(svg,id,color){const d=el('defs',{},svg);const f=el('filter',{id,x:'-50%',y:'-50%',width:'200%',height:'200%'},d);el('feGaussianBlur',{stdDeviation:'4',result:'b'},f);const m=el('feMerge',{},f);el('feMergeNode',{in:'b'},m);el('feMergeNode',{in:'SourceGraphic'},m);}
-const ART={
-  independence(svg,c1,c2){
-    glow(svg,'gl');
-    const g=el('g',{filter:'url(#gl)',fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},svg);
-    // нар ба цацраг
-    el('circle',{cx:476,cy:420,r:110,stroke:c1,'stroke-width':4},g);
-    for(let i=0;i<13;i++){const a=Math.PI+i*Math.PI/12;el('line',{x1:476+Math.cos(a)*135,y1:420+Math.sin(a)*135,x2:476+Math.cos(a)*(i%2?175:205),y2:420+Math.sin(a)*(i%2?175:205),stroke:c1,'stroke-width':3},g);}
-    // уулс
-    el('polyline',{points:'0,470 120,380 200,430 320,330 420,410 476,370 560,420 660,320 760,410 840,360 952,450',stroke:c2,'stroke-width':4},g);
-    el('polyline',{points:'0,520 160,440 280,490 400,430 520,500 640,430 780,495 952,430',stroke:c2,'stroke-width':3,opacity:.6},g);
-    // гэр
-    const gx=476,gy=505;
-    el('path',{d:`M${gx-70} ${gy} v-34 h140 v34 z M${gx-80} ${gy-34} Q${gx} ${gy-90} ${gx+80} ${gy-34} M${gx-14} ${gy} v-24 h28 v24`,stroke:'#fff','stroke-width':3},g);
-    el('line',{x1:0,y1:548,x2:952,y2:548,stroke:c1,'stroke-width':2,opacity:.7},g);
-    // одод
-    [[90,90],[180,160],[800,120],[870,210],[700,70],[260,70]].forEach(([x,y])=>el('path',{d:`M${x} ${y-8}v16M${x-8} ${y}h16`,stroke:'#fff','stroke-width':2,opacity:.7},g));
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const defs=s=>s.querySelector('defs')||el('defs',{},s);
+function grad(s,id,stops){const g=el('linearGradient',{id,x1:0,y1:0,x2:0,y2:1},defs(s));stops.forEach(([o,c])=>el('stop',{offset:o,'stop-color':c},g));return `url(#${id})`;}
+function blur(s,id,sd){const f=el('filter',{id,x:'-50%',y:'-50%',width:'200%',height:'200%'},defs(s));el('feGaussianBlur',{stdDeviation:sd},f);return `url(#${id})`;}
+const SCENES={
+  independence(s){
+    el('rect',{width:1080,height:660,fill:grad(s,'sky',[[0,'#5FA8F5'],[.6,'#A9D6FF'],[1,'#EAF5FF']])},s);
+    el('circle',{cx:840,cy:160,r:130,fill:'#FFF3B0',opacity:.6,filter:blur(s,'sb',30)},s);
+    el('circle',{cx:840,cy:160,r:62,fill:'#FFE066'},s);
+    el('path',{d:'M-40 250 C160 170 300 300 520 230 S860 150 1120 230 L1120 262 C860 186 700 270 520 266 S160 214 -40 286 Z',fill:'#7DB8F7',opacity:.85},s);
+    el('path',{d:'M-40 262 C160 190 300 312 520 244 S860 166 1120 244',fill:'none',stroke:'#fff',opacity:.55,'stroke-width':3},s);
+    [[200,130],[240,110],[275,140],[620,100],[650,120]].forEach(([x,y])=>el('path',{d:`M${x-12} ${y} q6 -8 12 0 q6 -8 12 0`,fill:'none',stroke:'#2B4C7E','stroke-width':3,'stroke-linecap':'round'},s));
+    el('path',{d:'M0 420 L120 330 L230 390 L360 290 L480 370 L600 300 L720 380 L860 310 L1000 380 L1080 340 V660 H0Z',fill:'#7FA6DA'},s);
+    [[360,290],[600,300],[860,310]].forEach(([x,y])=>el('path',{d:`M${x-34} ${y+26} L${x} ${y} L${x+34} ${y+26} L${x+16} ${y+20} L${x} ${y+30} L${x-16} ${y+20}Z`,fill:'#fff',opacity:.92},s));
+    el('path',{d:'M0 470 L150 380 L280 440 L420 360 L560 450 L700 380 L860 455 L1080 390 V660 H0Z',fill:'#4E7BC0'},s);
+    el('path',{d:'M0 430 C250 380 520 410 760 390 S1000 380 1080 400 V660 H0Z',fill:grad(s,'st',[[0,'#B8D27A'],[1,'#7FA650']])},s);
+    const g=el('g',{transform:'translate(330 384)'},s);
+    el('ellipse',{cx:0,cy:58,rx:120,ry:12,fill:'#000',opacity:.12},g);
+    el('rect',{x:-100,y:0,width:200,height:58,rx:4,fill:'#FBFAF5'},g);
+    for(let i=-90;i<=90;i+=20)el('line',{x1:i,y1:4,x2:i,y2:56,stroke:'#E3DED0','stroke-width':2},g);
+    el('path',{d:'M-108 2 Q0 -70 108 2 Z',fill:'#F2EDE0'},g);
+    el('path',{d:'M-108 2 Q0 -70 108 2',fill:'none',stroke:'#D8CFBA','stroke-width':3},g);
+    el('rect',{x:-16,y:-58,width:32,height:12,rx:3,fill:'#D8CFBA'},g);
+    el('rect',{x:-18,y:14,width:36,height:44,rx:2,fill:'#E56B1F'},g);
+    el('path',{d:'M-10 24 h20 M-10 34 h20 M-10 44 h20',stroke:'#F4A259','stroke-width':2},g);
+    el('line',{x1:-100,y1:30,x2:-18,y2:30,stroke:'#C9433A','stroke-width':3,opacity:.7},g);
+    el('line',{x1:18,y1:30,x2:100,y2:30,stroke:'#C9433A','stroke-width':3,opacity:.7},g);
+    const h=el('g',{transform:'translate(820 392) scale(1.15)',fill:'#2A2A33'},s);
+    el('path',{d:'M-40 0 C-38 -18 -18 -24 10 -22 L26 -36 L34 -34 L30 -22 C38 -18 40 -10 36 -4 L32 -6 L30 0 L26 30 L22 30 L22 4 L-24 4 L-28 30 L-32 30 L-30 4 C-36 6 -42 10 -46 22 L-48 20 C-46 8 -44 2 -40 0Z'},h);
+    el('path',{d:'M-6 -22 C-8 -34 -4 -44 2 -46 C8 -44 8 -36 6 -30 L12 -22 Z'},h);
+    el('circle',{cx:2,cy:-52,r:7},h);
   },
-  newyear(svg,c1,c2){
-    glow(svg,'gl');
-    const g=el('g',{filter:'url(#gl)',fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},svg);
-    const burst=(cx,cy,r,n,col)=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n;el('line',{x1:cx+Math.cos(a)*r*.35,y1:cy+Math.sin(a)*r*.35,x2:cx+Math.cos(a)*r,y2:cy+Math.sin(a)*r,stroke:col,'stroke-width':3},g);el('circle',{cx:cx+Math.cos(a)*(r+12),cy:cy+Math.sin(a)*(r+12),r:3,fill:col,stroke:'none'},g);}};
-    burst(150,150,85,16,c2); burst(820,130,95,18,c1); burst(700,330,60,12,c2); burst(250,360,55,12,c1); burst(480,90,45,10,'#fff');
-    // гэр + түлхүүр хаалга
-    const hx=476,hy=548;
-    el('path',{d:`M${hx-130} ${hy} V${hy-120} L${hx} ${hy-210} L${hx+130} ${hy-120} V${hy}`,stroke:'#fff','stroke-width':4},g);
-    el('path',{d:`M${hx} ${hy-110} a18 18 0 1 0 0.1 0 M${hx-8} ${hy-80} h16 l6 60 h-28 z`,stroke:c1,'stroke-width':4},g);
-    el('line',{x1:0,y1:548,x2:952,y2:548,stroke:c2,'stroke-width':2,opacity:.7},g);
+  newyear(s){
+    el('rect',{width:1080,height:660,fill:grad(s,'sky',[[0,'#070D2B'],[.7,'#1E2A63'],[1,'#3B4A8C']])},s);
+    for(let i=0;i<70;i++)el('circle',{cx:rnd()*1080,cy:rnd()*380,r:rnd()*1.8+.4,fill:'#fff',opacity:.4+rnd()*.6},s);
+    el('circle',{cx:900,cy:140,r:46,fill:'#FFF6D8'},s);el('circle',{cx:920,cy:128,r:42,fill:'#0E1640'},s);
+    const fb=blur(s,'fw',3);
+    const burst=(cx,cy,r,n,col)=>{const g=el('g',{filter:fb},s);const g2=el('g',{},s);for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x1=cx+Math.cos(a)*r*.25,y1=cy+Math.sin(a)*r*.25,x2=cx+Math.cos(a)*r,y2=cy+Math.sin(a)*r;el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':4,'stroke-linecap':'round'},g);el('circle',{cx:cx+Math.cos(a)*(r+10),cy:cy+Math.sin(a)*(r+10),r:3.5,fill:col},g);el('line',{x1,y1,x2,y2,stroke:'#fff','stroke-width':1.2,opacity:.85},g2);}};
+    burst(220,160,90,22,'#FFC94A');burst(560,120,70,18,'#FF4D7A');burst(720,240,55,16,'#7CE0FF');burst(400,270,48,14,'#FFC94A');
+    const bld=[[30,300,120],[160,250,110],[280,330,90],[380,220,130],[520,290,100],[630,200,140],[780,270,110],[900,240,150]];
+    bld.forEach(([x,y,w])=>{el('rect',{x,y,width:w,height:660-y,fill:'#121A3F'},s);el('rect',{x,y,width:w,height:6,fill:'#22306A'},s);
+      for(let yy=y+20;yy<620;yy+=34)for(let xx=x+14;xx<x+w-20;xx+=26){if(rnd()<.55)el('rect',{x:xx,y:yy,width:14,height:18,rx:2,fill:rnd()<.8?'#FFD27A':'#FFB347',opacity:.85+rnd()*.15},s);}});
+    el('path',{d:'M0 450 C200 420 400 455 620 435 S960 420 1080 445 V660 H0Z',fill:'#EAF0FF'},s);
+    el('path',{d:'M0 480 C260 455 520 490 800 470 S1000 465 1080 480 V660 H0Z',fill:'#FFFFFF'},s);
+    const t=el('g',{transform:'translate(150 400)'},s);
+    [[0,-110,60],[0,-70,80],[0,-30,100]].forEach(([x,y,w])=>el('path',{d:`M${x} ${y} L${x+w/2} ${y+60} L${x-w/2} ${y+60}Z`,fill:'#1F7A4D'},t));
+    el('rect',{x:-8,y:30,width:16,height:24,fill:'#5A3A22'},t);
+    el('path',{d:'M0 -130 l6 14 15 1 -12 9 4 15 -13 -8 -13 8 4 -15 -12 -9 15 -1z',fill:'#FFD24A'},t);
+    [[-20,-30,'#FF4D7A'],[18,-10,'#7CE0FF'],[-28,10,'#FFD24A'],[24,20,'#FF4D7A'],[0,-60,'#FFD24A']].forEach(([x,y,c])=>el('circle',{cx:x,cy:y,r:6,fill:c},t));
+    for(let i=0;i<60;i++)el('circle',{cx:rnd()*1080,cy:rnd()*640,r:rnd()*3+1,fill:'#fff',opacity:.5+rnd()*.5},s);
   }
 };
+function postmark(svg,date,color){
+  const g=el('g',{fill:'none',stroke:color,'stroke-width':3},svg);
+  el('circle',{cx:72,cy:100,r:64},g);el('circle',{cx:72,cy:100,r:52,'stroke-width':1.5},g);
+  for(let i=0;i<4;i++)el('path',{d:`M146 ${70+i*20} q12 -10 24 0 t24 0 t24 0`},g);
+  const t=el('text',{x:72,y:96,'text-anchor':'middle','font-family':'Montserrat','font-weight':900,'font-size':16,fill:color},svg);t.textContent=date.replace(/-/g,'.');
+  const t2=el('text',{x:72,y:118,'text-anchor':'middle','font-family':'Montserrat','font-weight':900,'font-size':10,'letter-spacing':1.5,fill:color},svg);t2.textContent='УЛААНБААТАР';
+}
 (async()=>{
   const H=await (await fetch('holidays.json')).json();
   const key=new URLSearchParams(location.search).get('key')||H[0].key;
   const h=H.find(x=>x.key===key)||H[0], $=id=>document.getElementById(id);
-  const p=$('poster'); p.style.setProperty('--c1',h.c1); p.style.setProperty('--c2',h.c2);
-  const [a,b]=h.title.split('|');
-  $('t1').textContent=a; $('t2').textContent=b||''; $('big').textContent=h.big; $('kick').textContent=h.kicker;
-  $('sub').textContent=h.sub; $('wish').textContent=h.wish; $('cta').textContent=h.cta;
-  (ART[h.key]||ART.newyear)($('art'),h.c1,h.c2);
+  const p=$('poster');p.style.setProperty('--c1',h.c1);p.style.setProperty('--c2',h.c2);
+  $('kick').textContent=h.kicker;$('title').textContent=h.title;$('cta').textContent=h.cta;
+  h.letter.forEach(t=>{const e=document.createElement('p');e.textContent=t;$('letter').appendChild(e);});
+  const s1=document.createElement('div');s1.textContent=h.sign;$('sign').appendChild(s1);
+  const sm=document.createElement('small');sm.textContent='ҮЛ ХӨДЛӨХ ХӨРӨНГИЙН ЗӨВЛӨХ';$('sign').appendChild(sm);
+  (SCENES[h.key]||SCENES.newyear)($('scene'));
+  postmark($('postmark'),h.date,h.c2);
+  await document.fonts.load("31px 'Bad Script'","Өөрөө үү Аа");
   await document.fonts.ready; document.body.dataset.ready='1';
 })();
 </script>
