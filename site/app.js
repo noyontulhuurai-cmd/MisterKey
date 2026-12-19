@@ -24,7 +24,7 @@ const CATS = [['apt', 'Орон сууц', /орон сууц|апартмент
   ['park', 'Зогсоол', /зогсоол|гараж|parking|garage/i],
   ['object', 'Объект', /объект|барилга|үйлдвэр|зочид|буудал|hotel|factory|building/i],
   ['store', 'Агуулах', /агуулах|warehouse/i]];
-const catOf = name => (CATS.find(c => c[2].test(name)) || ['other'])[0];
+const catOf = name => /барилга/i.test(name) ? 'object' : (CATS.find(c => c[2].test(name)) || ['other'])[0];
 const CITY_ABBR = { 'худ': 'Хан-Уул', 'бзд': 'Баянзүрх', 'сбд': 'Сүхбаатар', 'чд': 'Чингэлтэй', 'бгд': 'Баянгол', 'схд': 'Сонгинохайрхан', 'нд': 'Налайх' };
 
 let REQ_T = '';
